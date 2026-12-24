@@ -1,0 +1,9 @@
+# Render 后端部署配置：FastAPI Web Service
+services:
+  - type: web
+    name: campus-exchange-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
