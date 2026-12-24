@@ -1,0 +1,76 @@
+<script setup lang="ts">
+import { onMounted, ref, computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { api } from '../api'
+import type { Item, Message } from '../types'
+
+const route = useRoute()
+const item = ref<Item | null>(null)
+const messages = ref<Message[]>([])
+const sender = ref('')
+const content = ref('')
+const error = ref('')
+const itemId = computed(() => Number(route.params.id))
+
+async function loadItem() {
+  item.value = await api.getItem(itemId.value)
+  messages.value = await api.listMessages(itemId.value)
+}
+
+async function sendMessage() {
+  if (!sender.value.trim() || !content.value.trim()) return
+  await api.addMessage(itemId.value, sender.value.trim(), content.value.trim())
+  content.value = ''
+  messages.value = await api.listMessages(itemId.value)
+}
+
+async function favorite() {
+  if (!item.value) return
+  item.value = await api.toggleFavorite(item.value.id)
+}
+
+onMounted(async () => {
+  try {
+    await loadItem()
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '加载失败'
+  }
+})
+</script>
+
+<template>
+  <p v-if="error" class="hint error">{{ error }}</p>
+  <template v-else-if="item">
+    <section class="detail">
+      <div class="detail-main">
+        <div class="card-top">
+          <span class="badge">{{ item.category }}</span>
+          <span class="price">¥{{ item.price }}</span>
+        </div>
+        <h1>{{ item.title }}</h1>
+        <p class="desc">{{ item.description }}</p>
+        <div class="meta">
+          <span>成色：{{ item.condition }}</span>
+          <span>卖家：{{ item.owner }}</span>
+          <span>联系方式：{{ item.contact }}</span>
+        </div>
+        <button class="btn" @click="favorite">
+          {{ item.favorite ? '★ 已收藏' : '☆ 收藏' }}
+        </button>
+      </div>
+
+      <section class="messages">
+        <h2>留言咨询（{{ messages.length }}）</h2>
+        <div v-for="m in messages" :key="m.id" class="message">
+          <strong>{{ m.sender }}</strong>
+          <p>{{ m.content }}</p>
+        </div>
+        <div class="message-form">
+          <input v-model="sender" placeholder="昵称" class="search-input" />
+          <textarea v-model="content" placeholder="想说的话…" class="search-input" rows="2"></textarea>
+          <button class="btn primary" @click="sendMessage">发送留言</button>
+        </div>
+      </section>
+    </section>
+  </template>
+</template>
