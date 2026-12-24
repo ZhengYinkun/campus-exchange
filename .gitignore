@@ -8,6 +8,7 @@ venv/
 # 构建产物
 frontend/dist/
 coverage/
+.coverage
 *.html
 !frontend/index.html
 
