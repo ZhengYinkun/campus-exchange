@@ -12,13 +12,13 @@ vi.mock('../api', () => ({
 const sample = [
   {
     id: 1, title: '高数教材', description: '笔记少', category: '教材书籍', price: 18,
-    condition: '九成新', owner: '甲', contact: '微信', image: '', favorite: true,
-    status: '在售', created_at: '2026-12-24T00:00:00Z',
+    original_price: 35, campus: '东校区', condition: '九成新', owner: '甲', contact: '微信',
+    image: '', favorite: true, status: '在售', created_at: '2026-12-24T00:00:00Z',
   },
   {
     id: 2, title: '机械键盘', description: '红轴', category: '数码电子', price: 120,
-    condition: '九成新', owner: '乙', contact: '留言', image: '', favorite: false,
-    status: '在售', created_at: '2026-12-24T01:00:00Z',
+    original_price: 199, campus: '北校区', condition: '九成新', owner: '乙', contact: '留言',
+    image: '', favorite: false, status: '在售', created_at: '2026-12-24T01:00:00Z',
   },
 ]
 
@@ -55,7 +55,7 @@ describe('首页视图', () => {
     await router.isReady()
     await wrapper.find('.search-input').setValue('键盘')
     await wrapper.find('.btn.primary').trigger('click')
-    expect(api.listItems).toHaveBeenCalledWith('键盘', undefined)
+    expect(api.listItems).toHaveBeenCalledWith()
   })
 
   it('加载失败时显示错误提示', async () => {

@@ -27,6 +27,15 @@ def test_filter_category(client):
     assert all(item["category"] == "数码电子" for item in resp.json())
 
 
+def test_filter_category_and_campus(client):
+    resp = client.get("/api/items", params={"category": "交通工具", "campus": "河源校区"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data) == 1
+    assert data[0]["category"] == "交通工具"
+    assert data[0]["campus"] == "河源校区"
+
+
 def test_get_item_detail(client):
     first = client.get("/api/items").json()[0]
     resp = client.get(f"/api/items/{first['id']}")
@@ -45,6 +54,8 @@ def test_create_item(client):
         "description": "备用",
         "category": "生活用品",
         "price": 15.0,
+        "original_price": 30.0,
+        "campus": "东校区",
         "condition": "八成新",
         "owner": "测试同学",
         "contact": "留言",
@@ -68,6 +79,8 @@ def test_update_item(client):
         "description": "已更新",
         "category": "教材书籍",
         "price": 30.0,
+        "original_price": 50.0,
+        "campus": first["campus"],
         "condition": "九成新",
         "owner": first["owner"],
         "contact": first["contact"],
@@ -97,6 +110,8 @@ def test_delete_item_with_messages(client):
         "description": "带留言的删除用例",
         "category": "生活用品",
         "price": 12.0,
+        "original_price": 25.0,
+        "campus": "西校区",
         "condition": "八成新",
         "owner": "测试同学",
         "contact": "留言",

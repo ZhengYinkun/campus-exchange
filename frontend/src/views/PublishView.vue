@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
+import { CAMPUSES } from '../types'
 import type { ItemPayload } from '../types'
 
 const router = useRouter()
@@ -13,6 +14,8 @@ const form = reactive<ItemPayload>({
   description: '',
   category: categories[0],
   price: 0,
+  original_price: 0,
+  campus: CAMPUSES[1],
   condition: conditions[1],
   owner: '',
   contact: '',
@@ -54,8 +57,16 @@ async function submit() {
           <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
         </select>
       </label>
-      <label>价格（元）
+      <label>二手价（元）
         <input v-model.number="form.price" type="number" min="0" step="0.01" class="search-input" />
+      </label>
+      <label>原价（元）
+        <input v-model.number="form.original_price" type="number" min="0" step="0.01" class="search-input" />
+      </label>
+      <label>所在校区
+        <select v-model="form.campus" class="category-select">
+          <option v-for="c in CAMPUSES" :key="c" :value="c">{{ c }}</option>
+        </select>
       </label>
       <label>成色
         <select v-model="form.condition" class="category-select">

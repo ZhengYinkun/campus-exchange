@@ -6,17 +6,18 @@ describe('api 封装', () => {
     vi.stubGlobal('fetch', vi.fn())
   })
 
-  it('listItems 拼接关键词和分类参数', async () => {
+  it('listItems 拼接关键词、分类和校区参数', async () => {
     vi.mocked(fetch).mockResolvedValue({
       ok: true,
       status: 200,
       json: () => Promise.resolve([]),
     } as Response)
-    await api.listItems('书', '教材书籍')
+    await api.listItems('书', '教材书籍', '东校区')
     const url = decodeURIComponent(vi.mocked(fetch).mock.calls[0][0] as string)
     expect(url).toContain('/items?')
     expect(url).toContain('keyword=书')
     expect(url).toContain('category=教材书籍')
+    expect(url).toContain('campus=东校区')
   })
 
   it('listItems 无参数时不带查询串', async () => {

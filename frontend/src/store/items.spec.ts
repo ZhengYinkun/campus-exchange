@@ -13,13 +13,13 @@ vi.mock('../api', () => ({
 const sample = [
   {
     id: 1, title: '教材', description: '高数', category: '教材书籍', price: 18,
-    condition: '九成新', owner: '甲', contact: '微信', image: '', favorite: true,
-    status: '在售', created_at: '2026-12-24T00:00:00Z',
+    original_price: 35, campus: '东校区', condition: '九成新', owner: '甲', contact: '微信',
+    image: '', favorite: true, status: '在售', created_at: '2026-12-24T00:00:00Z',
   },
   {
     id: 2, title: '键盘', description: '红轴', category: '数码电子', price: 120,
-    condition: '九成新', owner: '乙', contact: '留言', image: '', favorite: false,
-    status: '在售', created_at: '2026-12-24T01:00:00Z',
+    original_price: 199, campus: '北校区', condition: '九成新', owner: '乙', contact: '留言',
+    image: '', favorite: false, status: '在售', created_at: '2026-12-24T01:00:00Z',
   },
 ]
 
@@ -29,23 +29,27 @@ describe('item store', () => {
     vi.clearAllMocks()
   })
 
-  it('fetchItems 加载列表并计算统计值', async () => {
+  it('fetchItems 加载列表并计算收藏与校区计数', async () => {
     vi.mocked(api.listItems).mockResolvedValue(sample)
     const store = useItemStore()
     await store.fetchItems()
     expect(store.items).toHaveLength(2)
     expect(store.favoriteCount).toBe(1)
-    expect(store.avgPrice).toBe(69)
-    expect(api.listItems).toHaveBeenCalledWith('', undefined)
+    expect(store.campusCounts['东校区']).toBe(1)
+    expect(store.campusCounts['北校区']).toBe(1)
+    expect(store.campusCounts['白云校区']).toBe(0)
+    expect(api.listItems).toHaveBeenCalledWith()
   })
 
-  it('设置关键词和分类后带参请求', async () => {
-    vi.mocked(api.listItems).mockResolvedValue([sample[0]])
+  it('关键词、分类、校区可组合过滤', async () => {
+    vi.mocked(api.listItems).mockResolvedValue(sample)
     const store = useItemStore()
-    store.setKeyword('教材')
-    store.setCategory('教材书籍')
     await store.fetchItems()
-    expect(api.listItems).toHaveBeenCalledWith('教材', '教材书籍')
+    store.setCategory('数码电子')
+    store.setCampus('北校区')
+    expect(store.filteredItems).toHaveLength(1)
+    store.setCampus('东校区')
+    expect(store.filteredItems).toHaveLength(0)
   })
 
   it('fetchItems 捕获错误写入 error', async () => {
@@ -65,11 +69,11 @@ describe('item store', () => {
     expect(store.items[1].favorite).toBe(true)
   })
 
-  it('空列表时平均价格为 0', async () => {
+  it('空列表时收藏数与校区计数均为 0', async () => {
     vi.mocked(api.listItems).mockResolvedValue([])
     const store = useItemStore()
     await store.fetchItems()
-    expect(store.avgPrice).toBe(0)
     expect(store.favoriteCount).toBe(0)
+    expect(Object.values(store.campusCounts).every((n) => n === 0)).toBe(true)
   })
 })

@@ -16,15 +16,18 @@ router = APIRouter(prefix="/api/items", tags=["items"])
 def list_items(
     keyword: Optional[str] = Query(None, description="标题/描述关键词"),
     category: Optional[str] = Query(None, description="分类筛选"),
+    campus: Optional[str] = Query(None, description="所在校区筛选"),
     db: Session = Depends(get_db),
 ):
-    """物品列表，支持关键词模糊搜索和分类筛选。"""
+    """物品列表，支持关键词、分类、校区条件组合筛选。"""
     query = db.query(Item)
     if keyword:
         like = f"%{keyword}%"
         query = query.filter(or_(Item.title.like(like), Item.description.like(like)))
     if category:
         query = query.filter(Item.category == category)
+    if campus:
+        query = query.filter(Item.campus == campus)
     return query.order_by(Item.created_at.desc()).all()
 
 

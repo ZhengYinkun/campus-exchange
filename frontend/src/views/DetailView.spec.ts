@@ -11,8 +11,8 @@ vi.mock('../api', () => ({
 
 const item = {
   id: 1, title: '高数教材', description: '笔记少', category: '教材书籍', price: 18,
-  condition: '九成新', owner: '甲', contact: '微信', image: '', favorite: false,
-  status: '在售', created_at: '2026-12-24T00:00:00Z',
+  original_price: 35, campus: '东校区', condition: '九成新', owner: '甲', contact: '微信',
+  image: '', favorite: false, status: '在售', created_at: '2026-12-24T00:00:00Z',
 }
 
 function makeRouter() {

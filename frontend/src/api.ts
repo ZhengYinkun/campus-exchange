@@ -17,10 +17,11 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  listItems: (keyword?: string, category?: string) => {
+  listItems: (keyword?: string, category?: string, campus?: string) => {
     const params = new URLSearchParams()
     if (keyword) params.set('keyword', keyword)
     if (category) params.set('category', category)
+    if (campus) params.set('campus', campus)
     const qs = params.toString()
     return request<Item[]>(`/items${qs ? `?${qs}` : ''}`)
   },

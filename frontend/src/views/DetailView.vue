@@ -45,11 +45,15 @@ onMounted(async () => {
       <div class="detail-main">
         <div class="card-top">
           <span class="badge">{{ item.category }}</span>
-          <span class="price">¥{{ item.price }}</span>
+          <div class="price-block">
+            <span class="price">¥{{ item.price }}</span>
+            <span v-if="item.original_price > 0" class="original-price">原价 ¥{{ item.original_price }}</span>
+          </div>
         </div>
         <h1>{{ item.title }}</h1>
         <p class="desc">{{ item.description }}</p>
         <div class="meta">
+          <span>校区：{{ item.campus }}</span>
           <span>成色：{{ item.condition }}</span>
           <span>卖家：{{ item.owner }}</span>
           <span>联系方式：{{ item.contact }}</span>

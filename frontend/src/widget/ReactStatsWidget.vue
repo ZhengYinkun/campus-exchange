@@ -11,10 +11,10 @@ const ReactStatsBoard = applyReactInVue(StatsBoard)
 defineProps<{
   total: number
   favoriteCount: number
-  avgPrice: number
+  campusCounts: Record<string, number>
 }>()
 </script>
 
 <template>
-  <ReactStatsBoard :total="total" :favoriteCount="favoriteCount" :avgPrice="avgPrice" />
+  <ReactStatsBoard :total="total" :favoriteCount="favoriteCount" :campusCounts="campusCounts" />
 </template>

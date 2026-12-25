@@ -103,7 +103,10 @@ body {
 
 .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .badge { background: #eef4ff; color: var(--primary); padding: 3px 10px; border-radius: 999px; font-size: 12px; }
+.price-block { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .price { font-weight: 700; color: #e0563b; }
+.original-price { color: var(--muted); font-size: 12px; }
+.campus-tag { color: var(--primary); }
 .card-title { margin: 6px 0; font-size: 16px; }
 .card-desc { color: var(--muted); font-size: 13px; min-height: 38px; }
 .card-footer { display: flex; justify-content: space-between; margin-top: 10px; color: var(--muted); font-size: 13px; }

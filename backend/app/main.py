@@ -22,11 +22,11 @@ app.include_router(messages.router)
 
 
 SEED_ITEMS = [
-    {"title": "九成新高数教材（上下册）", "description": "大一教材，笔记很少，适合下学期复习", "category": "教材书籍", "price": 18.0, "condition": "九成新", "owner": "同学A", "contact": "微信 yk-2024", "image": "", "favorite": True, "status": "在售"},
-    {"title": "桌面台灯 可调光", "description": "三档色温，充电款，宿舍用刚好", "category": "生活用品", "price": 25.0, "condition": "八成新", "owner": "同学B", "contact": "站内留言", "image": "", "favorite": False, "status": "在售"},
-    {"title": "机械键盘 87 键 红轴", "description": "自用一年，按键无故障，支持热插拔", "category": "数码电子", "price": 120.0, "condition": "九成新", "owner": "同学C", "contact": "微信 keyboard-87", "image": "", "favorite": False, "status": "在售"},
-    {"title": "健身瑜伽垫", "description": "加厚防滑，宿舍健身用，无破损", "category": "运动户外", "price": 20.0, "condition": "八成新", "owner": "同学D", "contact": "站内留言", "image": "", "favorite": False, "status": "在售"},
-    {"title": "自行车 通勤代步", "description": "26 寸，刹车灵敏，离校转出", "category": "交通工具", "price": 150.0, "condition": "有磨损", "owner": "同学E", "contact": "电话 138****0000", "image": "", "favorite": False, "status": "在售"},
+    {"title": "九成新高数教材（上下册）", "description": "大一教材，笔记很少，适合下学期复习", "category": "教材书籍", "price": 18.0, "original_price": 35.0, "campus": "东校区", "condition": "九成新", "owner": "同学A", "contact": "微信 yk-2024", "image": "", "favorite": True, "status": "在售"},
+    {"title": "桌面台灯 可调光", "description": "三档色温，充电款，宿舍用刚好", "category": "生活用品", "price": 25.0, "original_price": 40.0, "campus": "西校区", "condition": "八成新", "owner": "同学B", "contact": "站内留言", "image": "", "favorite": False, "status": "在售"},
+    {"title": "机械键盘 87 键 红轴", "description": "自用一年，按键无故障，支持热插拔", "category": "数码电子", "price": 120.0, "original_price": 199.0, "campus": "北校区", "condition": "九成新", "owner": "同学C", "contact": "微信 keyboard-87", "image": "", "favorite": False, "status": "在售"},
+    {"title": "健身瑜伽垫", "description": "加厚防滑，宿舍健身用，无破损", "category": "运动户外", "price": 20.0, "original_price": 50.0, "campus": "白云校区", "condition": "八成新", "owner": "同学D", "contact": "站内留言", "image": "", "favorite": False, "status": "在售"},
+    {"title": "自行车 通勤代步", "description": "26 寸，刹车灵敏，离校转出", "category": "交通工具", "price": 150.0, "original_price": 260.0, "campus": "河源校区", "condition": "有磨损", "owner": "同学E", "contact": "电话 138****0000", "image": "", "favorite": False, "status": "在售"},
 ]
 
 

@@ -14,6 +14,8 @@ class Item(Base):
     description = Column(Text, default="")
     category = Column(String(30), nullable=False, index=True)
     price = Column(Float, nullable=False, default=0.0)
+    original_price = Column(Float, nullable=False, default=0.0)  # 全新时的原价，用于对比展示
+    campus = Column(String(20), nullable=False, index=True, default="东校区")  # 所在校区
     condition = Column(String(20), default="九成新")  # 成色：全新/九成新/八成新/有磨损
     owner = Column(String(30), nullable=False, index=True)
     contact = Column(String(50), default="")

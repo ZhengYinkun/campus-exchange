@@ -66,7 +66,7 @@ npm run test:coverage
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | /api/items | 物品列表，支持 keyword、category |
+| GET | /api/items | 物品列表，支持 keyword、category、campus 组合筛选 |
 | GET | /api/items/{id} | 物品详情 |
 | POST | /api/items | 发布物品 |
 | PUT | /api/items/{id} | 修改物品 |
