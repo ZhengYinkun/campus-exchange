@@ -6,6 +6,7 @@ from sqlalchemy import or_
 
 from app.database import get_db
 from app.models.item import Item
+from app.models.message import Message
 from app.schemas import ItemIn, ItemOut
 
 router = APIRouter(prefix="/api/items", tags=["items"])
@@ -72,5 +73,6 @@ def delete_item(item_id: int, db: Session = Depends(get_db)):
     item = db.get(Item, item_id)
     if not item:
         raise HTTPException(status_code=404, detail="物品不存在")
+    db.query(Message).filter(Message.item_id == item_id).delete()
     db.delete(item)
     db.commit()

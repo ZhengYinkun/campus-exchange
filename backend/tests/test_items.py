@@ -89,3 +89,21 @@ def test_delete_item(client):
     resp = client.delete(f"/api/items/{first['id']}")
     assert resp.status_code == 204
     assert client.get(f"/api/items/{first['id']}").status_code == 404
+
+
+def test_delete_item_with_messages(client):
+    payload = {
+        "title": "临时待删物品",
+        "description": "带留言的删除用例",
+        "category": "生活用品",
+        "price": 12.0,
+        "condition": "八成新",
+        "owner": "测试同学",
+        "contact": "留言",
+    }
+    item = client.post("/api/items", json=payload).json()
+    client.post(f"/api/messages/{item['id']}", json={"sender": "买家", "content": "还在吗"})
+    resp = client.delete(f"/api/items/{item['id']}")
+    assert resp.status_code == 204
+    assert client.get(f"/api/items/{item['id']}").status_code == 404
+    assert client.get(f"/api/messages/{item['id']}").json() == []
