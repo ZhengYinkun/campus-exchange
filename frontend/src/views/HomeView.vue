@@ -26,7 +26,7 @@ function openDetail(id: number) {
 <template>
   <section class="hero">
     <h1>闲置物品，校内流转</h1>
-    <p>发布与寻找教材、数码、生活用品，同学之间直接交易。</p>
+    <p>教材、数码、生活用品校内流转，闲置物品直接发布与淘换，同学之间当面联系交易。</p>
   </section>
 
   <ReactStatsWidget
