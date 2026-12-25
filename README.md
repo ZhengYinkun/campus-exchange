@@ -7,7 +7,7 @@
 - 前端：Vue 3 + TypeScript + Vite + Pinia + Vue Router；通过 veaury 在 Vue3 主应用中嵌入 React 统计看板组件，实现跨框架集成
 - 后端：FastAPI + SQLAlchemy + SQLite（可替换为其他数据库）
 - 测试：前端 Vitest + v8 覆盖率，后端 pytest + pytest-cov
-- 部署：前端 Vercel，后端 Render
+- 部署：前端 GitHub Pages，后端 Railway
 
 ## 目录结构
 
@@ -75,6 +75,11 @@ npm run test:coverage
 | GET | /api/messages/{item_id} | 物品留言列表 |
 | POST | /api/messages/{item_id} | 发表留言 |
 | GET | /api/health | 健康检查 |
+
+## 线上地址
+
+- 前端：https://zhengyinkun.github.io/campus-exchange/
+- 后端：https://campus-exchange-production-247bd1fa.up.railway.app
 
 ## 成员
 
