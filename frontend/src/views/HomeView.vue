@@ -29,8 +29,8 @@ function openDetail(id: number) {
 
   <ReactStatsWidget
     :total="store.items.length"
-    :favorite-count="store.favoriteCount"
-    :avg-price="store.avgPrice"
+    :favoriteCount="store.favoriteCount"
+    :avgPrice="store.avgPrice"
   />
 
   <section class="toolbar">

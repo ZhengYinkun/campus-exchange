@@ -16,5 +16,5 @@ defineProps<{
 </script>
 
 <template>
-  <ReactStatsBoard :total="total" :favorite-count="favoriteCount" :avg-price="avgPrice" />
+  <ReactStatsBoard :total="total" :favoriteCount="favoriteCount" :avgPrice="avgPrice" />
 </template>
