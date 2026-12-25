@@ -132,7 +132,7 @@ table(
         ['后端框架', 'FastAPI + SQLAlchemy', '接口服务与对象关系映射'],
         ['数据库', 'SQLite', '本地与部署默认使用文件型数据库，可替换'],
         ['测试', 'Vitest、pytest', '前端 v8 覆盖率，后端 pytest-cov 覆盖率'],
-        ['部署', 'Vercel、Render', '前端静态站部署 Vercel，后端接口部署 Render'],
+        ['部署', 'GitHub Pages、Railway', '前端静态站部署 GitHub Pages，后端接口部署 Railway'],
     ],
 )
 
@@ -284,7 +284,7 @@ h1('10 部署与运行说明')
 h2('10.1 本地运行')
 body('后端进入 backend 目录安装依赖后启动 uvicorn，默认端口 8000，接口文档在 /docs。前端进入 frontend 目录执行 npm install 后 npm run dev，开发环境通过 Vite 代理把 /api 转发到后端端口。')
 h2('10.2 线上部署')
-body('前端构建产物为静态文件，部署到 Vercel，配置 rewrite 支持单页应用路由；后端部署到 Render，启动命令为 uvicorn app.main:app，健康检查路径 /api/health。前端环境变量中填写后端线上地址，使浏览器跨域访问接口。Render 免费服务在闲置后会休眠，再次访问需要等待冷启动，属正常现象。')
+body('前端构建产物为静态文件，通过 GitHub Actions 发布到 GitHub Pages；后端部署到 Railway，启动命令为 uvicorn app.main:app，健康检查路径 /api/health。前端环境变量中填写后端线上地址，使浏览器跨域访问接口。线上地址：前端 https://zhengyinkun.github.io/campus-exchange/ ，后端 https://campus-exchange-production-247bd1fa.up.railway.app 。')
 h2('10.3 提交与交付')
 body('代码提交到公开 Git 仓库，仓库包含前后端工程、测试、文档和部署配置。交付物包括仓库地址、前端部署地址、后端接口地址和约两分钟的演示视频。')
 
@@ -323,7 +323,7 @@ h1('14 部署清单')
 bullet('后端依赖清单：FastAPI、Uvicorn、SQLAlchemy、Pydantic、pytest、httpx。')
 bullet('前端依赖清单：Vue3、Vue Router、Pinia、React、React DOM、veaury、Vite、Vitest。')
 bullet('后端启动：安装依赖后执行 uvicorn app.main:app，监听服务端提供的端口。')
-bullet('前端构建：执行 npm run build，输出静态目录，部署到 Vercel 并配置单页路由重写。')
+bullet('前端构建：执行 npm run build，输出静态目录，通过 GitHub Actions 发布到 GitHub Pages。')
 bullet('环境变量：前端填写后端接口线上地址；后端数据库连接串通过环境变量配置，默认 SQLite。')
 bullet('交付核对：仓库设为公开，前端和后端地址可访问，演示视频对应主要操作路径。')
 
