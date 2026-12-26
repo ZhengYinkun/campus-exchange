@@ -1,4 +1,4 @@
-/** 物品列表状态：搜索词、分类、校区、列表与加载态。 */
+/** 物品列表状态：搜索词、分类、校区、排序、价格区间、列表与加载态。 */
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { api } from '../api'
@@ -7,9 +7,13 @@ import type { Item } from '../types'
 
 export const useItemStore = defineStore('items', () => {
   const items = ref<Item[]>([])
+  const myItems = ref<Item[]>([])
   const keyword = ref('')
   const category = ref('')
   const campus = ref('')
+  const sort = ref('latest')
+  const minPrice = ref<number | ''>('')
+  const maxPrice = ref<number | ''>('')
   const loading = ref(false)
   const error = ref('')
 
@@ -39,7 +43,26 @@ export const useItemStore = defineStore('items', () => {
     loading.value = true
     error.value = ''
     try {
-      items.value = await api.listItems()
+      items.value = await api.listItems({
+        keyword: keyword.value,
+        category: category.value,
+        campus: campus.value,
+        sort: sort.value,
+        minPrice: minPrice.value,
+        maxPrice: maxPrice.value,
+      })
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : '加载失败'
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function fetchMyItems(owner: string) {
+    loading.value = true
+    error.value = ''
+    try {
+      myItems.value = await api.listItems({ owner, sort: 'latest' })
     } catch (e) {
       error.value = e instanceof Error ? e.message : '加载失败'
     } finally {
@@ -59,26 +82,48 @@ export const useItemStore = defineStore('items', () => {
     campus.value = value
   }
 
+  function setSort(value: string) {
+    sort.value = value
+  }
+
+  function setPriceRange(min: number | '', max: number | '') {
+    minPrice.value = min
+    maxPrice.value = max
+  }
+
   async function toggleFavorite(id: number) {
     const updated = await api.toggleFavorite(id)
     const idx = items.value.findIndex((i) => i.id === id)
     if (idx >= 0) items.value[idx] = updated
   }
 
+  function removeLocalItem(id: number) {
+    myItems.value = myItems.value.filter((i) => i.id !== id)
+    items.value = items.value.filter((i) => i.id !== id)
+  }
+
   return {
     items,
+    myItems,
     keyword,
     category,
     campus,
+    sort,
+    minPrice,
+    maxPrice,
     loading,
     error,
     filteredItems,
     favoriteCount,
     campusCounts,
     fetchItems,
+    fetchMyItems,
     setKeyword,
     setCategory,
     setCampus,
+    setSort,
+    setPriceRange,
     toggleFavorite,
+    removeLocalItem,
   }
 })

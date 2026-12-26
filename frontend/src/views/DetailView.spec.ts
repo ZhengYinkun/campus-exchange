@@ -5,14 +5,24 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import DetailView from './DetailView.vue'
 import { api } from '../api'
 
-vi.mock('../api', () => ({
-  api: { getItem: vi.fn(), listMessages: vi.fn(), toggleFavorite: vi.fn(), addMessage: vi.fn() },
-}))
+vi.mock('../api', async () => {
+  const actual = await vi.importActual<typeof import('../api')>('../api')
+  return {
+    ...actual,
+    api: {
+      ...actual.api,
+      getItem: vi.fn(),
+      listMessages: vi.fn(),
+      toggleFavorite: vi.fn(),
+      addMessage: vi.fn(),
+    },
+  }
+})
 
 const item = {
   id: 1, title: '高数教材', description: '笔记少', category: '教材书籍', price: 18,
   original_price: 35, campus: '东校区', condition: '九成新', owner: '甲', contact: '微信',
-  image: '', favorite: false, status: '在售', created_at: '2026-12-24T00:00:00Z',
+  image: '', favorite: false, views: 5, message_count: 1, status: '在售', created_at: '2026-12-24T00:00:00Z',
 }
 
 function makeRouter() {

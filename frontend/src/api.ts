@@ -1,11 +1,34 @@
-/** 后端接口封装：统一处理基础路径与 JSON 解析。 */
+/** 后端接口封装：统一处理基础路径、鉴权头与 JSON 解析。 */
 import type { Item, ItemPayload, Message } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api'
+const TOKEN_KEY = 'ce_token'
+const USER_KEY = 'ce_user'
+
+export function getToken(): string {
+  return localStorage.getItem(TOKEN_KEY) ?? ''
+}
+
+export function saveSession(token: string, username: string) {
+  localStorage.setItem(TOKEN_KEY, token)
+  localStorage.setItem(USER_KEY, username)
+}
+
+export function clearSession() {
+  localStorage.removeItem(TOKEN_KEY)
+  localStorage.removeItem(USER_KEY)
+}
+
+export function getUsername(): string {
+  return localStorage.getItem(USER_KEY) ?? ''
+}
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = getToken()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers['Authorization'] = `Bearer ${token}`
   const resp = await fetch(`${BASE}${url}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     ...options,
   })
   if (!resp.ok) {
@@ -16,12 +39,26 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return resp.json() as Promise<T>
 }
 
+export interface ItemQuery {
+  keyword?: string
+  category?: string
+  campus?: string
+  owner?: string
+  sort?: string
+  minPrice?: number | ''
+  maxPrice?: number | ''
+}
+
 export const api = {
-  listItems: (keyword?: string, category?: string, campus?: string) => {
+  listItems: (query: ItemQuery = {}) => {
     const params = new URLSearchParams()
-    if (keyword) params.set('keyword', keyword)
-    if (category) params.set('category', category)
-    if (campus) params.set('campus', campus)
+    if (query.keyword) params.set('keyword', query.keyword)
+    if (query.category) params.set('category', query.category)
+    if (query.campus) params.set('campus', query.campus)
+    if (query.owner) params.set('owner', query.owner)
+    if (query.sort) params.set('sort', query.sort)
+    if (query.minPrice !== '' && query.minPrice !== undefined) params.set('min_price', String(query.minPrice))
+    if (query.maxPrice !== '' && query.maxPrice !== undefined) params.set('max_price', String(query.maxPrice))
     const qs = params.toString()
     return request<Item[]>(`/items${qs ? `?${qs}` : ''}`)
   },
@@ -41,4 +78,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ sender, content }),
     }),
+  account: (username: string, password: string) =>
+    request<{ username: string; token: string }>('/auth/account', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+  me: () => request<{ username: string }>('/auth/me'),
+  logout: () => request<void>('/auth/logout', { method: 'POST' }),
 }

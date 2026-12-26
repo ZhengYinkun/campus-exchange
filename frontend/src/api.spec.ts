@@ -4,20 +4,22 @@ import { api } from './api'
 describe('api 封装', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn())
+    localStorage.clear()
   })
 
-  it('listItems 拼接关键词、分类和校区参数', async () => {
+  it('listItems 拼接关键词、分类、校区与排序参数', async () => {
     vi.mocked(fetch).mockResolvedValue({
       ok: true,
       status: 200,
       json: () => Promise.resolve([]),
     } as Response)
-    await api.listItems('书', '教材书籍', '东校区')
+    await api.listItems({ keyword: '书', category: '教材书籍', campus: '东校区', sort: 'latest' })
     const url = decodeURIComponent(vi.mocked(fetch).mock.calls[0][0] as string)
     expect(url).toContain('/items?')
     expect(url).toContain('keyword=书')
     expect(url).toContain('category=教材书籍')
     expect(url).toContain('campus=东校区')
+    expect(url).toContain('sort=latest')
   })
 
   it('listItems 无参数时不带查询串', async () => {
@@ -29,6 +31,18 @@ describe('api 封装', () => {
     await api.listItems()
     const url = vi.mocked(fetch).mock.calls[0][0] as string
     expect(url).toBe('/api/items')
+  })
+
+  it('请求携带 Bearer 鉴权头', async () => {
+    localStorage.setItem('ce_token', 'tok-123')
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve([]),
+    } as Response)
+    await api.listItems()
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    expect((init as RequestInit).headers).toMatchObject({ Authorization: 'Bearer tok-123' })
   })
 
   it('addMessage 以 POST 发送 JSON', async () => {

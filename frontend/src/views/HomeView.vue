@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useItemStore } from '../store/items'
 import ReactStatsWidget from '../widget/ReactStatsWidget.vue'
-import { CAMPUSES } from '../types'
+import { CAMPUSES, SORT_OPTIONS } from '../types'
 
 const store = useItemStore()
 const router = useRouter()
 const categories = ['', '教材书籍', '生活用品', '数码电子', '运动户外', '交通工具']
 const campusOptions = ['', ...CAMPUSES]
+
+const isPriceCustom = computed(() => store.sort === 'price_custom')
 
 onMounted(() => {
   store.fetchItems()
@@ -16,6 +18,17 @@ onMounted(() => {
 
 function search() {
   store.fetchItems()
+}
+
+function onSortChange() {
+  if (!isPriceCustom.value) {
+    store.setPriceRange('', '')
+  }
+  search()
+}
+
+function formatDate(iso: string) {
+  return iso ? iso.slice(0, 10) : ''
 }
 
 function openDetail(id: number) {
@@ -52,6 +65,29 @@ function openDetail(id: number) {
         {{ c || '全部校区' }}
       </option>
     </select>
+    <select v-model="store.sort" class="category-select" @change="onSortChange">
+      <option v-for="opt in SORT_OPTIONS" :key="opt.value" :value="opt.value">
+        {{ opt.label }}
+      </option>
+    </select>
+    <template v-if="isPriceCustom">
+      <input
+        v-model.number="store.minPrice"
+        class="search-input price-range"
+        type="number"
+        min="0"
+        placeholder="最低价"
+        @keyup.enter="search"
+      />
+      <input
+        v-model.number="store.maxPrice"
+        class="search-input price-range"
+        type="number"
+        min="0"
+        placeholder="最高价"
+        @keyup.enter="search"
+      />
+    </template>
     <button class="btn primary" @click="search">搜索</button>
   </section>
 
@@ -74,6 +110,10 @@ function openDetail(id: number) {
         <span class="owner">{{ item.owner }}</span>
         <span class="campus-tag">{{ item.campus }}</span>
         <span class="condition">{{ item.condition }}</span>
+      </div>
+      <div class="card-meta">
+        <span>浏览 {{ item.views }} 次</span>
+        <span>{{ formatDate(item.created_at) }}</span>
       </div>
     </article>
   </div>

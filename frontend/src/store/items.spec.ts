@@ -14,12 +14,12 @@ const sample = [
   {
     id: 1, title: '教材', description: '高数', category: '教材书籍', price: 18,
     original_price: 35, campus: '东校区', condition: '九成新', owner: '甲', contact: '微信',
-    image: '', favorite: true, status: '在售', created_at: '2026-12-24T00:00:00Z',
+    image: '', favorite: true, views: 3, message_count: 1, status: '在售', created_at: '2026-12-24T00:00:00Z',
   },
   {
     id: 2, title: '键盘', description: '红轴', category: '数码电子', price: 120,
     original_price: 199, campus: '北校区', condition: '九成新', owner: '乙', contact: '留言',
-    image: '', favorite: false, status: '在售', created_at: '2026-12-24T01:00:00Z',
+    image: '', favorite: false, views: 0, message_count: 0, status: '在售', created_at: '2026-12-24T01:00:00Z',
   },
 ]
 
@@ -38,7 +38,7 @@ describe('item store', () => {
     expect(store.campusCounts['东校区']).toBe(1)
     expect(store.campusCounts['北校区']).toBe(1)
     expect(store.campusCounts['白云校区']).toBe(0)
-    expect(api.listItems).toHaveBeenCalledWith()
+    expect(api.listItems).toHaveBeenCalledWith(expect.objectContaining({ sort: 'latest' }))
   })
 
   it('关键词、分类、校区可组合过滤', async () => {
@@ -50,6 +50,14 @@ describe('item store', () => {
     expect(store.filteredItems).toHaveLength(1)
     store.setCampus('东校区')
     expect(store.filteredItems).toHaveLength(0)
+  })
+
+  it('fetchMyItems 按发布者拉取我的发布', async () => {
+    vi.mocked(api.listItems).mockResolvedValue([sample[0]])
+    const store = useItemStore()
+    await store.fetchMyItems('甲')
+    expect(store.myItems).toHaveLength(1)
+    expect(api.listItems).toHaveBeenCalledWith(expect.objectContaining({ owner: '甲' }))
   })
 
   it('fetchItems 捕获错误写入 error', async () => {

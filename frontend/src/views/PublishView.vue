@@ -1,13 +1,22 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { reactive, ref, onMounted, computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { api } from '../api'
+import { useAuthStore } from '../store/auth'
 import { CAMPUSES } from '../types'
 import type { ItemPayload } from '../types'
 
 const router = useRouter()
+const route = useRoute()
+const auth = useAuthStore()
+
 const categories = ['教材书籍', '生活用品', '数码电子', '运动户外', '交通工具']
 const conditions = ['全新', '九成新', '八成新', '有磨损']
+
+const editingId = computed(() => {
+  const id = Number(route.query.id)
+  return Number.isFinite(id) && id > 0 ? id : null
+})
 
 const form = reactive<ItemPayload>({
   title: '',
@@ -32,14 +41,33 @@ function isValidPrice(value: unknown): boolean {
   return Number.isFinite(n) && n >= 0
 }
 
+onMounted(async () => {
+  if (!auth.isLogin) {
+    router.push('/login?redirect=/publish')
+    return
+  }
+  if (editingId.value) {
+    try {
+      const item = await api.getItem(editingId.value)
+      form.title = item.title
+      form.description = item.description
+      form.category = item.category
+      form.price = item.price
+      form.original_price = item.original_price
+      form.campus = item.campus
+      form.condition = item.condition
+      form.contact = item.contact
+      form.owner = item.owner
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : '加载失败'
+    }
+  }
+})
+
 async function submit() {
   error.value = ''
   if (!form.title.trim()) {
     error.value = '请填写物品标题'
-    return
-  }
-  if (!form.owner.trim()) {
-    error.value = '请填写卖家昵称'
     return
   }
   if (!isValidPrice(form.price)) {
@@ -50,10 +78,17 @@ async function submit() {
     error.value = '原价需为不小于 0 的数字'
     return
   }
+  form.owner = auth.username
   try {
-    const created = await api.createItem(form)
-    submitted.value = true
-    router.push(`/item/${created.id}`)
+    if (editingId.value) {
+      const updated = await api.updateItem(editingId.value, form)
+      submitted.value = true
+      router.push(`/item/${updated.id}`)
+    } else {
+      const created = await api.createItem(form)
+      submitted.value = true
+      router.push(`/item/${created.id}`)
+    }
   } catch (e) {
     error.value = e instanceof Error ? e.message : '发布失败'
   }
@@ -62,8 +97,8 @@ async function submit() {
 
 <template>
   <section class="publish">
-    <h1>发布闲置物品</h1>
-    <p v-if="submitted" class="hint">发布成功，正在跳转…</p>
+    <h1>{{ editingId ? '修改闲置物品' : '发布闲置物品' }}</h1>
+    <p v-if="submitted" class="hint">提交成功，正在跳转…</p>
     <p v-if="error" class="hint error">{{ error }}</p>
 
     <form class="form" @submit.prevent="submit">
@@ -91,16 +126,13 @@ async function submit() {
           <option v-for="c in conditions" :key="c" :value="c">{{ c }}</option>
         </select>
       </label>
-      <label>卖家昵称
-        <input v-model="form.owner" class="search-input" maxlength="30" />
-      </label>
       <label>联系方式
         <input v-model="form.contact" class="search-input" maxlength="50" />
       </label>
       <label>物品描述
         <textarea v-model="form.description" rows="4" class="search-input" maxlength="1000"></textarea>
       </label>
-      <button type="submit" class="btn primary">提交发布</button>
+      <button type="submit" class="btn primary">{{ editingId ? '保存修改' : '提交发布' }}</button>
     </form>
   </section>
 </template>

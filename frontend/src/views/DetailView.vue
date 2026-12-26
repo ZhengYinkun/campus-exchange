@@ -2,15 +2,21 @@
 import { onMounted, ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
+import { useAuthStore } from '../store/auth'
 import type { Item, Message } from '../types'
 
 const route = useRoute()
+const auth = useAuthStore()
 const item = ref<Item | null>(null)
 const messages = ref<Message[]>([])
 const sender = ref('')
 const content = ref('')
 const error = ref('')
 const itemId = computed(() => Number(route.params.id))
+
+function formatDate(iso: string) {
+  return iso ? iso.slice(0, 10) : ''
+}
 
 async function loadItem() {
   item.value = await api.getItem(itemId.value)
@@ -32,6 +38,7 @@ async function favorite() {
 onMounted(async () => {
   try {
     await loadItem()
+    if (auth.isLogin) sender.value = auth.username
   } catch (e) {
     error.value = e instanceof Error ? e.message : '加载失败'
   }
@@ -57,6 +64,8 @@ onMounted(async () => {
           <span>成色：{{ item.condition }}</span>
           <span>卖家：{{ item.owner }}</span>
           <span>联系方式：{{ item.contact }}</span>
+          <span>浏览：{{ item.views }} 次</span>
+          <span>发布时间：{{ formatDate(item.created_at) }}</span>
         </div>
         <button class="btn" @click="favorite">
           {{ item.favorite ? '★ 已收藏' : '☆ 收藏' }}
