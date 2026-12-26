@@ -35,21 +35,23 @@ async function submit() {
 </script>
 
 <template>
-  <section class="publish">
-    <h1>登录 / 注册</h1>
-    <p class="hint">首次填写的用户名会自动注册，已注册账号直接校验密码登录。</p>
-    <p v-if="error" class="hint error">{{ error }}</p>
+  <section class="login-wrap">
+    <div class="login-card">
+      <h1>登录 / 注册</h1>
+      <p class="hint">首次填写的用户名会自动注册，已注册账号直接校验密码登录。</p>
+      <p v-if="error" class="hint error">{{ error }}</p>
 
-    <form class="form" @submit.prevent="submit">
-      <label>用户名
-        <input v-model="form.username" class="search-input" maxlength="30" />
-      </label>
-      <label>密码
-        <input v-model="form.password" type="password" class="search-input" maxlength="64" />
-      </label>
-      <button type="submit" class="btn primary" :disabled="submitting">
-        {{ submitting ? '请稍候…' : '登录 / 注册' }}
-      </button>
-    </form>
+      <form class="form" @submit.prevent="submit">
+        <label>用户名
+          <input v-model="form.username" class="search-input" maxlength="30" />
+        </label>
+        <label>密码
+          <input v-model="form.password" type="password" class="search-input" maxlength="64" />
+        </label>
+        <button type="submit" class="btn primary" :disabled="submitting">
+          {{ submitting ? '请稍候…' : '登录 / 注册' }}
+        </button>
+      </form>
+    </div>
   </section>
 </template>

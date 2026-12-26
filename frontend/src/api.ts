@@ -44,6 +44,7 @@ export interface ItemQuery {
   category?: string
   campus?: string
   owner?: string
+  favorite?: boolean
   sort?: string
   minPrice?: number | ''
   maxPrice?: number | ''
@@ -56,6 +57,7 @@ export const api = {
     if (query.category) params.set('category', query.category)
     if (query.campus) params.set('campus', query.campus)
     if (query.owner) params.set('owner', query.owner)
+    if (query.favorite) params.set('favorite', 'true')
     if (query.sort) params.set('sort', query.sort)
     if (query.minPrice !== '' && query.minPrice !== undefined) params.set('min_price', String(query.minPrice))
     if (query.maxPrice !== '' && query.maxPrice !== undefined) params.set('max_price', String(query.maxPrice))

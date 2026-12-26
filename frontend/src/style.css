@@ -22,9 +22,8 @@ body {
 }
 
 .header-inner {
-  max-width: 1080px;
   margin: 0 auto;
-  padding: 16px 20px;
+  padding: 16px 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -34,7 +33,7 @@ body {
 .nav a { margin-left: 18px; color: var(--muted); text-decoration: none; }
 .nav a:hover { color: var(--primary); }
 
-.container { max-width: 1080px; margin: 0 auto; padding: 24px 20px; }
+.container { margin: 0 auto; padding: 24px 32px; }
 
 .hero h1 { margin: 0 0 8px; font-size: 26px; }
 .hero p { color: var(--muted); margin: 0 0 20px; }
@@ -149,6 +148,58 @@ body {
 }
 
 .price-range { min-width: 110px; flex: 0 1 130px; }
+
+.login-wrap {
+  min-height: calc(100vh - 160px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.login-card .form { max-width: none; }
+
+.publish-wrap {
+  min-height: calc(100vh - 160px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.publish-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.publish-card .form { max-width: none; }
+
+.pagination {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  margin: 26px 0;
+}
+
+.pagination button { min-width: 36px; }
+
+.pagination .page-current {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
 
 .my-actions { display: flex; gap: 10px; margin-top: 12px; }
 

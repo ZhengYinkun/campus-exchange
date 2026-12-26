@@ -96,43 +96,45 @@ async function submit() {
 </script>
 
 <template>
-  <section class="publish">
-    <h1>{{ editingId ? '修改闲置物品' : '发布闲置物品' }}</h1>
-    <p v-if="submitted" class="hint">提交成功，正在跳转…</p>
-    <p v-if="error" class="hint error">{{ error }}</p>
+  <section class="publish-wrap">
+    <div class="publish-card">
+      <h1>{{ editingId ? '修改闲置物品' : '发布闲置物品' }}</h1>
+      <p v-if="submitted" class="hint">提交成功，正在跳转…</p>
+      <p v-if="error" class="hint error">{{ error }}</p>
 
-    <form class="form" @submit.prevent="submit">
-      <label>物品标题
-        <input v-model="form.title" class="search-input" maxlength="100" />
-      </label>
-      <label>分类
-        <select v-model="form.category" class="category-select">
-          <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
-        </select>
-      </label>
-      <label>二手价（元）
-        <input v-model.number="form.price" type="number" min="0" step="1" class="search-input" />
-      </label>
-      <label>原价（元）
-        <input v-model.number="form.original_price" type="number" min="0" step="1" class="search-input" />
-      </label>
-      <label>所在校区
-        <select v-model="form.campus" class="category-select">
-          <option v-for="c in CAMPUSES" :key="c" :value="c">{{ c }}</option>
-        </select>
-      </label>
-      <label>成色
-        <select v-model="form.condition" class="category-select">
-          <option v-for="c in conditions" :key="c" :value="c">{{ c }}</option>
-        </select>
-      </label>
-      <label>联系方式
-        <input v-model="form.contact" class="search-input" maxlength="50" />
-      </label>
-      <label>物品描述
-        <textarea v-model="form.description" rows="4" class="search-input" maxlength="1000"></textarea>
-      </label>
-      <button type="submit" class="btn primary">{{ editingId ? '保存修改' : '提交发布' }}</button>
-    </form>
+      <form class="form" @submit.prevent="submit">
+        <label>物品标题
+          <input v-model="form.title" class="search-input" maxlength="100" />
+        </label>
+        <label>分类
+          <select v-model="form.category" class="category-select">
+            <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </label>
+        <label>二手价（元）
+          <input v-model.number="form.price" type="number" min="0" step="1" class="search-input" />
+        </label>
+        <label>原价（元）
+          <input v-model.number="form.original_price" type="number" min="0" step="1" class="search-input" />
+        </label>
+        <label>所在校区
+          <select v-model="form.campus" class="category-select">
+            <option v-for="c in CAMPUSES" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </label>
+        <label>成色
+          <select v-model="form.condition" class="category-select">
+            <option v-for="c in conditions" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </label>
+        <label>联系方式
+          <input v-model="form.contact" class="search-input" maxlength="50" />
+        </label>
+        <label>物品描述
+          <textarea v-model="form.description" rows="4" class="search-input" maxlength="1000"></textarea>
+        </label>
+        <button type="submit" class="btn primary">{{ editingId ? '保存修改' : '提交发布' }}</button>
+      </form>
+    </div>
   </section>
 </template>

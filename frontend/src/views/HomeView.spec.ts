@@ -36,6 +36,11 @@ describe('首页视图', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    ;(globalThis as any).ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
   })
 
   it('挂载后渲染物品卡片', async () => {

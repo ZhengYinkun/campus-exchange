@@ -8,6 +8,7 @@ import type { Item } from '../types'
 export const useItemStore = defineStore('items', () => {
   const items = ref<Item[]>([])
   const myItems = ref<Item[]>([])
+  const favoriteItems = ref<Item[]>([])
   const keyword = ref('')
   const category = ref('')
   const campus = ref('')
@@ -19,17 +20,19 @@ export const useItemStore = defineStore('items', () => {
 
   const favoriteCount = computed(() => items.value.filter((i) => i.favorite).length)
 
-  const filteredItems = computed(() => {
-    return items.value.filter((i) => {
-      const matchKeyword =
-        !keyword.value ||
-        i.title.includes(keyword.value) ||
-        i.description.includes(keyword.value)
-      const matchCategory = !category.value || i.category === category.value
-      const matchCampus = !campus.value || i.campus === campus.value
-      return matchKeyword && matchCategory && matchCampus
-    })
-  })
+  function matchFilters(i: Item) {
+    const matchKeyword =
+      !keyword.value ||
+      i.title.includes(keyword.value) ||
+      i.description.includes(keyword.value)
+    const matchCategory = !category.value || i.category === category.value
+    const matchCampus = !campus.value || i.campus === campus.value
+    return matchKeyword && matchCategory && matchCampus
+  }
+
+  const filteredItems = computed(() => items.value.filter(matchFilters))
+
+  const filteredFavorites = computed(() => favoriteItems.value.filter(matchFilters))
 
   const campusCounts = computed(() => {
     const counts: Record<string, number> = {}
@@ -63,6 +66,23 @@ export const useItemStore = defineStore('items', () => {
     error.value = ''
     try {
       myItems.value = await api.listItems({ owner, sort: 'latest' })
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : '加载失败'
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function fetchFavorites() {
+    loading.value = true
+    error.value = ''
+    try {
+      favoriteItems.value = await api.listItems({
+        favorite: true,
+        sort: sort.value,
+        minPrice: minPrice.value,
+        maxPrice: maxPrice.value,
+      })
     } catch (e) {
       error.value = e instanceof Error ? e.message : '加载失败'
     } finally {
@@ -105,6 +125,7 @@ export const useItemStore = defineStore('items', () => {
   return {
     items,
     myItems,
+    favoriteItems,
     keyword,
     category,
     campus,
@@ -114,10 +135,12 @@ export const useItemStore = defineStore('items', () => {
     loading,
     error,
     filteredItems,
+    filteredFavorites,
     favoriteCount,
     campusCounts,
     fetchItems,
     fetchMyItems,
+    fetchFavorites,
     setKeyword,
     setCategory,
     setCampus,

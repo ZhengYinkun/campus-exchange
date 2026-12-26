@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, computed } from 'vue'
+import { onMounted, onUnmounted, computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useItemStore } from '../store/items'
 import ReactStatsWidget from '../widget/ReactStatsWidget.vue'
@@ -12,11 +12,61 @@ const campusOptions = ['', ...CAMPUSES]
 
 const isPriceCustom = computed(() => store.sort === 'price_custom')
 
+const ROWS = 5
+
+const gridEl = ref<HTMLElement | null>(null)
+const columns = ref(1)
+const page = ref(1)
+
+const pageSize = computed(() => ROWS * columns.value)
+const totalPages = computed(() => Math.max(1, Math.ceil(store.filteredItems.length / pageSize.value)))
+const pagedItems = computed(() =>
+  store.filteredItems.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
+)
+
+let ro: ResizeObserver | null = null
+
+function measure() {
+  const el = gridEl.value
+  if (!el) return
+  const cs = getComputedStyle(el)
+  const cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length
+  columns.value = Math.max(1, cols || 1)
+}
+
+function ensureObserver() {
+  if (typeof ResizeObserver === 'undefined' || !gridEl.value) return
+  if (!ro) {
+    ro = new ResizeObserver(measure)
+    ro.observe(gridEl.value)
+  }
+}
+
+watch(
+  () => store.filteredItems.length,
+  () => {
+    requestAnimationFrame(() => {
+      measure()
+      ensureObserver()
+    })
+  },
+  { flush: 'post' },
+)
+
+watch(totalPages, (tp) => {
+  if (page.value > tp) page.value = tp
+})
+
 onMounted(() => {
   store.fetchItems()
 })
 
+onUnmounted(() => {
+  ro?.disconnect()
+})
+
 function search() {
+  page.value = 1
   store.fetchItems()
 }
 
@@ -95,8 +145,8 @@ function openDetail(id: number) {
   <p v-else-if="store.error" class="hint error">{{ store.error }}</p>
   <p v-else-if="store.filteredItems.length === 0" class="hint">暂无符合条件的物品。</p>
 
-  <div v-else class="card-grid">
-    <article v-for="item in store.filteredItems" :key="item.id" class="item-card" @click="openDetail(item.id)">
+  <div v-else ref="gridEl" class="card-grid">
+    <article v-for="item in pagedItems" :key="item.id" class="item-card" @click="openDetail(item.id)">
       <div class="card-top">
         <span class="badge">{{ item.category }}</span>
         <div class="price-block">
@@ -117,4 +167,18 @@ function openDetail(id: number) {
       </div>
     </article>
   </div>
+
+  <nav v-if="totalPages > 1" class="pagination">
+    <button class="btn" :disabled="page === 1" @click="page--">上一页</button>
+    <button
+      v-for="p in totalPages"
+      :key="p"
+      class="btn"
+      :class="{ 'page-current': p === page }"
+      @click="page = p"
+    >
+      {{ p }}
+    </button>
+    <button class="btn" :disabled="page === totalPages" @click="page++">下一页</button>
+  </nav>
 </template>

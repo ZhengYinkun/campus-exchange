@@ -60,6 +60,14 @@ describe('item store', () => {
     expect(api.listItems).toHaveBeenCalledWith(expect.objectContaining({ owner: '甲' }))
   })
 
+  it('fetchFavorites 按收藏状态拉取收藏物品', async () => {
+    vi.mocked(api.listItems).mockResolvedValue([sample[0]])
+    const store = useItemStore()
+    await store.fetchFavorites()
+    expect(store.favoriteItems).toHaveLength(1)
+    expect(api.listItems).toHaveBeenCalledWith(expect.objectContaining({ favorite: true }))
+  })
+
   it('fetchItems 捕获错误写入 error', async () => {
     vi.mocked(api.listItems).mockRejectedValue(new Error('网络错误'))
     const store = useItemStore()

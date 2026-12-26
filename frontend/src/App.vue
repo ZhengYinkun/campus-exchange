@@ -23,6 +23,7 @@ async function logout() {
       <nav class="nav">
         <RouterLink to="/">首页</RouterLink>
         <RouterLink to="/publish">发布物品</RouterLink>
+        <RouterLink to="/favorites">我的收藏</RouterLink>
         <RouterLink v-if="auth.isLogin" to="/my">我的发布</RouterLink>
         <RouterLink v-if="!auth.isLogin" to="/login">登录</RouterLink>
         <template v-else>
