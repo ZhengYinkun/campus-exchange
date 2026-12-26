@@ -12,7 +12,7 @@ class ItemIn(BaseModel):
     original_price: float = Field(0, ge=0)
     campus: str = Field(..., min_length=1, max_length=20)
     condition: str = Field("九成新")
-    owner: str = Field(..., min_length=1, max_length=30)
+    owner: str = Field("", max_length=30)
     contact: str = Field("", max_length=50)
     image: str = Field("", max_length=200)
     favorite: bool = False
@@ -21,7 +21,21 @@ class ItemIn(BaseModel):
 
 class ItemOut(ItemIn):
     id: int
+    views: int = 0
+    message_count: int = 0
     created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class LoginIn(BaseModel):
+    username: str = Field(..., min_length=1, max_length=30)
+    password: str = Field(..., min_length=1, max_length=64)
+
+
+class LoginOut(BaseModel):
+    username: str
+    token: str
 
     model_config = {"from_attributes": True}
 

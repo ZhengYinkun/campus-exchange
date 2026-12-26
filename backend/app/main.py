@@ -5,7 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.database import Base, engine, SessionLocal
 from app.models.item import Item
 from app.models.message import Message
-from app.routers import items, messages
+from app.models.user import User  # noqa: F401 确保用户表被建表
+from app.routers import items, messages, auth
 
 app = FastAPI(title="校园二手物品交换平台", version="1.0.0")
 
@@ -19,6 +20,7 @@ app.add_middleware(
 
 app.include_router(items.router)
 app.include_router(messages.router)
+app.include_router(auth.router)
 
 
 SEED_ITEMS = [
