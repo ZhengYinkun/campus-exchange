@@ -19,19 +19,20 @@ SORT_OPTIONS = {
 
 
 def _sort_query(query, sort: str):
+    # 热度、时间类排序主项相同时，按价格从低到高；价格类排序相同时，按浏览量从高到低。
     if sort == "views":
-        return query.order_by(Item.views.desc(), Item.created_at.desc())
+        return query.order_by(Item.views.desc(), Item.price.asc())
     if sort == "messages":
-        return query.order_by(func.count(Message.id).desc(), Item.created_at.desc())
+        return query.order_by(func.count(Message.id).desc(), Item.price.asc())
     if sort == "likes":
-        return query.order_by(Item.favorite.desc(), Item.views.desc())
+        return query.order_by(Item.favorite.desc(), Item.price.asc())
     if sort == "earliest":
-        return query.order_by(Item.created_at.asc())
+        return query.order_by(Item.created_at.asc(), Item.price.asc())
     if sort == "price_desc":
-        return query.order_by(Item.price.desc())
+        return query.order_by(Item.price.desc(), Item.views.desc())
     if sort == "price_asc":
-        return query.order_by(Item.price.asc())
-    return query.order_by(Item.created_at.desc())
+        return query.order_by(Item.price.asc(), Item.views.desc())
+    return query.order_by(Item.created_at.desc(), Item.price.asc())
 
 
 @router.get("", response_model=list[ItemOut])
@@ -40,6 +41,7 @@ def list_items(
     category: Optional[str] = Query(None, description="分类筛选"),
     campus: Optional[str] = Query(None, description="所在校区筛选"),
     owner: Optional[str] = Query(None, description="发布者昵称（我的发布）"),
+    favorite: Optional[bool] = Query(None, description="只看已收藏"),
     sort: str = Query("latest", description="排序方式"),
     min_price: Optional[float] = Query(None, ge=0),
     max_price: Optional[float] = Query(None, ge=0),
@@ -60,6 +62,8 @@ def list_items(
         query = query.filter(Item.campus == campus)
     if owner:
         query = query.filter(Item.owner == owner)
+    if favorite is not None:
+        query = query.filter(Item.favorite.is_(favorite))
     if min_price is not None:
         query = query.filter(Item.price >= min_price)
     if max_price is not None:

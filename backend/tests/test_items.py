@@ -171,6 +171,14 @@ def test_filter_by_owner(client):
     assert len(resp.json()) == 1
 
 
+def test_filter_favorites(client):
+    resp = client.get("/api/items", params={"favorite": "true"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data) >= 1
+    assert all(i["favorite"] is True for i in data)
+
+
 def test_message_count_reflected(client):
     first = client.get("/api/items").json()[0]
     before = client.get(f"/api/items/{first['id']}").json()["message_count"]
