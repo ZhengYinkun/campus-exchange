@@ -13,6 +13,8 @@ const campusOptions = ['', ...CAMPUSES]
 const isPriceCustom = computed(() => store.sort === 'price_custom')
 
 const ROWS = 5
+const CARD_MIN_WIDTH = 260
+const GAP = 18
 
 const gridEl = ref<HTMLElement | null>(null)
 const columns = ref(1)
@@ -29,18 +31,25 @@ let ro: ResizeObserver | null = null
 function measure() {
   const el = gridEl.value
   if (!el) return
-  const cs = getComputedStyle(el)
-  const cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length
-  columns.value = Math.max(1, cols || 1)
+  const width = el.clientWidth
+  if (width <= 0) return
+  const cols = Math.max(1, Math.floor((width + GAP) / (CARD_MIN_WIDTH + GAP)))
+  columns.value = cols
 }
 
 function ensureObserver() {
   if (typeof ResizeObserver === 'undefined' || !gridEl.value) return
-  if (!ro) {
-    ro = new ResizeObserver(measure)
-    ro.observe(gridEl.value)
-  }
+  if (!ro) ro = new ResizeObserver(measure)
+  ro.disconnect()
+  ro.observe(gridEl.value)
 }
+
+watch(gridEl, (el) => {
+  if (el) {
+    measure()
+    ensureObserver()
+  }
+})
 
 watch(
   () => store.filteredItems.length,
