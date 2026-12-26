@@ -58,10 +58,10 @@ async function submit() {
         </select>
       </label>
       <label>二手价（元）
-        <input v-model.number="form.price" type="number" min="0" step="0.01" class="search-input" />
+        <input v-model.number="form.price" type="number" min="0" step="1" class="search-input" />
       </label>
       <label>原价（元）
-        <input v-model.number="form.original_price" type="number" min="0" step="0.01" class="search-input" />
+        <input v-model.number="form.original_price" type="number" min="0" step="1" class="search-input" />
       </label>
       <label>所在校区
         <select v-model="form.campus" class="category-select">
