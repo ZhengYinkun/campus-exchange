@@ -92,4 +92,22 @@ describe('item store', () => {
     expect(store.favoriteCount).toBe(0)
     expect(Object.values(store.campusCounts).every((n) => n === 0)).toBe(true)
   })
+
+  it('resetFilters 清空搜索、分类、校区、排序与价格区间', async () => {
+    vi.mocked(api.listItems).mockResolvedValue(sample)
+    const store = useItemStore()
+    await store.fetchItems()
+    store.keyword = '键盘'
+    store.category = '数码电子'
+    store.campus = '北校区'
+    store.sort = 'views'
+    store.setPriceRange(10, 100)
+    store.resetFilters()
+    expect(store.keyword).toBe('')
+    expect(store.category).toBe('')
+    expect(store.campus).toBe('')
+    expect(store.sort).toBe('latest')
+    expect(store.minPrice).toBe('')
+    expect(store.maxPrice).toBe('')
+  })
 })

@@ -66,6 +66,14 @@ watch(totalPages, (tp) => {
   if (page.value > tp) page.value = tp
 })
 
+watch(
+  () => store.resetTick,
+  () => {
+    page.value = 1
+    store.fetchItems()
+  },
+)
+
 onMounted(() => {
   store.fetchItems()
 })
@@ -77,6 +85,19 @@ onUnmounted(() => {
 function search() {
   page.value = 1
   store.fetchItems()
+}
+
+function onTotal() {
+  store.resetFilters()
+}
+
+function onCampus(campus: string) {
+  store.resetFilters()
+  store.setCampus(campus)
+}
+
+function onFavorite() {
+  router.push('/favorites')
 }
 
 function onSortChange() {
@@ -105,6 +126,9 @@ function openDetail(id: number) {
     :total="store.items.length"
     :favoriteCount="store.favoriteCount"
     :campusCounts="store.campusCounts"
+    @total-click="onTotal"
+    @favorite-click="onFavorite"
+    @campus-click="onCampus"
   />
 
   <section class="toolbar">

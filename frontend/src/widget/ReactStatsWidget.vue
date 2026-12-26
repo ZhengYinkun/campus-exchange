@@ -13,8 +13,25 @@ defineProps<{
   favoriteCount: number
   campusCounts: Record<string, number>
 }>()
+
+const emit = defineEmits<{
+  (e: 'totalClick'): void
+  (e: 'favoriteClick'): void
+  (e: 'campusClick', campus: string): void
+}>()
+
+function handleCampus(campus: string) {
+  emit('campusClick', campus)
+}
 </script>
 
 <template>
-  <ReactStatsBoard :total="total" :favoriteCount="favoriteCount" :campusCounts="campusCounts" />
+  <ReactStatsBoard
+    :total="total"
+    :favoriteCount="favoriteCount"
+    :campusCounts="campusCounts"
+    :onTotalClick="() => emit('totalClick')"
+    :onFavoriteClick="() => emit('favoriteClick')"
+    :onCampusClick="handleCampus"
+  />
 </template>

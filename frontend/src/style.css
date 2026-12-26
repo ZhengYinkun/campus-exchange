@@ -56,6 +56,9 @@ body {
   min-width: 140px;
 }
 
+.stat-card-link { cursor: pointer; transition: box-shadow .15s, transform .15s; }
+.stat-card-link:hover { box-shadow: 0 6px 18px rgba(31, 41, 55, .08); transform: translateY(-2px); }
+
 .stat-value { font-size: 24px; font-weight: 700; color: var(--primary); }
 .stat-label { color: var(--muted); font-size: 13px; }
 

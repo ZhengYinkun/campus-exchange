@@ -17,6 +17,7 @@ export const useItemStore = defineStore('items', () => {
   const maxPrice = ref<number | ''>('')
   const loading = ref(false)
   const error = ref('')
+  const resetTick = ref(0)
 
   const favoriteCount = computed(() => items.value.filter((i) => i.favorite).length)
 
@@ -111,6 +112,16 @@ export const useItemStore = defineStore('items', () => {
     maxPrice.value = max
   }
 
+  function resetFilters() {
+    keyword.value = ''
+    category.value = ''
+    campus.value = ''
+    sort.value = 'latest'
+    minPrice.value = ''
+    maxPrice.value = ''
+    resetTick.value++
+  }
+
   async function toggleFavorite(id: number) {
     const updated = await api.toggleFavorite(id)
     const idx = items.value.findIndex((i) => i.id === id)
@@ -134,6 +145,7 @@ export const useItemStore = defineStore('items', () => {
     maxPrice,
     loading,
     error,
+    resetTick,
     filteredItems,
     filteredFavorites,
     favoriteCount,
@@ -146,6 +158,7 @@ export const useItemStore = defineStore('items', () => {
     setCampus,
     setSort,
     setPriceRange,
+    resetFilters,
     toggleFavorite,
     removeLocalItem,
   }
