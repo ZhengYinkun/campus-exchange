@@ -5,7 +5,8 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import get_current_user
+from app.deps import get_current_user, get_optional_user
+from app.models.favorite import Favorite
 from app.models.item import Item
 from app.models.message import Message
 from app.models.user import User
@@ -25,7 +26,7 @@ def _sort_query(query, sort: str):
     if sort == "messages":
         return query.order_by(func.count(Message.id).desc(), Item.price.asc())
     if sort == "likes":
-        return query.order_by(Item.favorite.desc(), Item.price.asc())
+        return query.order_by(Item.views.desc(), Item.price.asc())
     if sort == "earliest":
         return query.order_by(Item.created_at.asc(), Item.price.asc())
     if sort == "price_desc":
@@ -41,11 +42,12 @@ def list_items(
     category: Optional[str] = Query(None, description="分类筛选"),
     campus: Optional[str] = Query(None, description="所在校区筛选"),
     owner: Optional[str] = Query(None, description="发布者昵称（我的发布）"),
-    favorite: Optional[bool] = Query(None, description="只看已收藏"),
+    favorite: Optional[bool] = Query(None, description="只看当前用户已收藏"),
     sort: str = Query("latest", description="排序方式"),
     min_price: Optional[float] = Query(None, ge=0),
     max_price: Optional[float] = Query(None, ge=0),
     db: Session = Depends(get_db),
+    current: Optional[User] = Depends(get_optional_user),
 ):
     """物品列表，支持关键词、分类、校区、发布者组合筛选与排序、价格区间。"""
     query = (
@@ -62,8 +64,13 @@ def list_items(
         query = query.filter(Item.campus == campus)
     if owner:
         query = query.filter(Item.owner == owner)
-    if favorite is not None:
-        query = query.filter(Item.favorite.is_(favorite))
+    if favorite is not None and favorite:
+        # 我的收藏按当前登录用户隔离；未登录时返回空列表。
+        if current is None:
+            return []
+        query = query.join(Favorite, Favorite.item_id == Item.id).filter(
+            Favorite.user_id == current.id
+        )
     if min_price is not None:
         query = query.filter(Item.price >= min_price)
     if max_price is not None:
@@ -71,21 +78,42 @@ def list_items(
     if sort in SORT_OPTIONS:
         query = _sort_query(query, sort)
 
+    fav_ids = set()
+    if current is not None:
+        fav_ids = {
+            f.item_id
+            for f in db.query(Favorite).filter(Favorite.user_id == current.id).all()
+        }
+
     rows = query.all()
     result = []
     for item, msg_count in rows:
         item.message_count = msg_count
+        item.favorite = item.id in fav_ids
         result.append(item)
     return result
 
 
 @router.get("/{item_id}", response_model=ItemOut)
-def get_item(item_id: int, db: Session = Depends(get_db)):
+def get_item(
+    item_id: int,
+    db: Session = Depends(get_db),
+    current: Optional[User] = Depends(get_optional_user),
+):
     item = db.get(Item, item_id)
     if not item:
         raise HTTPException(status_code=404, detail="物品不存在")
     item.views = (item.views or 0) + 1
     item.message_count = db.query(Message).filter(Message.item_id == item_id).count()
+    if current is not None:
+        fav = (
+            db.query(Favorite)
+            .filter(Favorite.user_id == current.id, Favorite.item_id == item_id)
+            .first()
+        )
+        item.favorite = fav is not None
+    else:
+        item.favorite = False
     db.commit()
     db.refresh(item)
     return item
@@ -126,13 +154,28 @@ def update_item(
 
 
 @router.patch("/{item_id}/favorite", response_model=ItemOut)
-def toggle_favorite(item_id: int, db: Session = Depends(get_db)):
+def toggle_favorite(
+    item_id: int,
+    db: Session = Depends(get_db),
+    current: User = Depends(get_current_user),
+):
     item = db.get(Item, item_id)
     if not item:
         raise HTTPException(status_code=404, detail="物品不存在")
-    item.favorite = not item.favorite
+    fav = (
+        db.query(Favorite)
+        .filter(Favorite.user_id == current.id, Favorite.item_id == item_id)
+        .first()
+    )
+    if fav is not None:
+        db.delete(fav)
+        liked = False
+    else:
+        db.add(Favorite(user_id=current.id, item_id=item_id))
+        liked = True
     db.commit()
-    db.refresh(item)
+    item.favorite = liked
+    item.message_count = db.query(Message).filter(Message.item_id == item_id).count()
     return item
 
 
@@ -148,5 +191,6 @@ def delete_item(
     if item.owner != current.username:
         raise HTTPException(status_code=403, detail="只能删除自己发布的物品")
     db.query(Message).filter(Message.item_id == item_id).delete()
+    db.query(Favorite).filter(Favorite.item_id == item_id).delete()
     db.delete(item)
     db.commit()

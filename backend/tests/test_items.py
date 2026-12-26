@@ -114,11 +114,20 @@ def test_update_other_item_forbidden(client):
     assert resp.status_code == 403
 
 
-def test_toggle_favorite(client):
+def test_toggle_favorite_requires_login(client):
     first = client.get("/api/items").json()[0]
     resp = client.patch(f"/api/items/{first['id']}/favorite")
+    assert resp.status_code == 401
+
+
+def test_toggle_favorite(client):
+    token = _login(client, "fan_user", "pass123")
+    first = client.get("/api/items").json()[0]
+    resp = client.patch(f"/api/items/{first['id']}/favorite", headers=_headers(token))
     assert resp.status_code == 200
     assert resp.json()["favorite"] is True
+    again = client.patch(f"/api/items/{first['id']}/favorite", headers=_headers(token))
+    assert again.json()["favorite"] is False
 
 
 def test_delete_own_item(client):
@@ -171,12 +180,23 @@ def test_filter_by_owner(client):
     assert len(resp.json()) == 1
 
 
-def test_filter_favorites(client):
-    resp = client.get("/api/items", params={"favorite": "true"})
-    assert resp.status_code == 200
-    data = resp.json()
-    assert len(data) >= 1
+def test_filter_favorites_by_current_user(client):
+    # 未登录时我的收藏为空
+    assert client.get("/api/items", params={"favorite": "true"}).json() == []
+
+    token = _login(client, "fav_owner", "pass123")
+    first = client.get("/api/items").json()[0]
+    client.patch(f"/api/items/{first['id']}/favorite", headers=_headers(token))
+
+    data = client.get("/api/items", params={"favorite": "true"}, headers=_headers(token)).json()
+    assert len(data) == 1
+    assert data[0]["id"] == first["id"]
     assert all(i["favorite"] is True for i in data)
+
+    # 另一个用户看不到前一个用户的收藏
+    other = _login(client, "other_user", "pass123")
+    other_data = client.get("/api/items", params={"favorite": "true"}, headers=_headers(other)).json()
+    assert other_data == []
 
 
 def test_message_count_reflected(client):

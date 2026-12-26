@@ -15,12 +15,12 @@ class ItemIn(BaseModel):
     owner: str = Field("", max_length=30)
     contact: str = Field("", max_length=50)
     image: str = Field("", max_length=200)
-    favorite: bool = False
     status: str = Field("在售")
 
 
 class ItemOut(ItemIn):
     id: int
+    favorite: bool = False
     views: int = 0
     message_count: int = 0
     created_at: datetime

@@ -6,6 +6,7 @@ from sqlalchemy.orm import sessionmaker
 
 import app.models.item  # noqa: F401  确保模型已注册到 Base.metadata
 import app.models.message  # noqa: F401
+import app.models.favorite  # noqa: F401
 import app.models.user  # noqa: F401
 from app.database import Base, get_db
 from app.main import app, SEED_ITEMS
