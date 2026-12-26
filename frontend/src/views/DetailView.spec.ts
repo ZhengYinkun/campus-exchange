@@ -30,6 +30,7 @@ function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/item/:id', component: DetailView },
+      { path: '/login', component: { template: '<div/>' } },
     ],
   })
 }
@@ -37,6 +38,9 @@ function makeRouter() {
 describe('详情页视图', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    localStorage.clear()
+    localStorage.setItem('ce_token', 'tok-1')
+    localStorage.setItem('ce_user', '丙')
     vi.clearAllMocks()
   })
 
@@ -53,7 +57,7 @@ describe('详情页视图', () => {
     expect(wrapper.text()).toContain('还在吗')
   })
 
-  it('发送留言后刷新留言列表', async () => {
+  it('发送留言使用当前登录用户名', async () => {
     vi.mocked(api.getItem).mockResolvedValue(item)
     vi.mocked(api.listMessages).mockResolvedValue([])
     vi.mocked(api.addMessage).mockResolvedValue({
@@ -64,10 +68,23 @@ describe('详情页视图', () => {
     await router.isReady()
     const wrapper = mount(DetailView, { global: { plugins: [router] } })
     await vi.waitFor(() => expect(wrapper.text()).toContain('高数教材'))
-    await wrapper.findAll('input')[0].setValue('丙')
+    expect(wrapper.text()).toContain('丙')
     await wrapper.find('textarea').setValue('想要')
     await wrapper.find('.btn.primary').trigger('click')
     expect(api.addMessage).toHaveBeenCalledWith(1, '丙', '想要')
+  })
+
+  it('未登录时留言区显示去登录入口', async () => {
+    localStorage.clear()
+    vi.mocked(api.getItem).mockResolvedValue(item)
+    vi.mocked(api.listMessages).mockResolvedValue([])
+    const router = makeRouter()
+    router.push('/item/1')
+    await router.isReady()
+    const wrapper = mount(DetailView, { global: { plugins: [router] } })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('去登录'))
+    await wrapper.find('.login-tip .btn.primary').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toContain('/login'))
   })
 
   it('点击收藏调用收藏接口', async () => {

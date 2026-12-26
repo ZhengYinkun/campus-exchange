@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { useAuthStore } from '../store/auth'
+import { useItemStore } from '../store/items'
 import type { Item, Message } from '../types'
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
+const store = useItemStore()
 const item = ref<Item | null>(null)
 const messages = ref<Message[]>([])
-const sender = ref('')
 const content = ref('')
 const error = ref('')
 const itemId = computed(() => Number(route.params.id))
@@ -24,21 +26,25 @@ async function loadItem() {
 }
 
 async function sendMessage() {
-  if (!sender.value.trim() || !content.value.trim()) return
-  await api.addMessage(itemId.value, sender.value.trim(), content.value.trim())
+  if (!auth.isLogin || !content.value.trim()) return
+  await api.addMessage(itemId.value, auth.username, content.value.trim())
   content.value = ''
   messages.value = await api.listMessages(itemId.value)
 }
 
 async function favorite() {
   if (!item.value) return
-  item.value = await api.toggleFavorite(item.value.id)
+  const updated = await store.toggleFavorite(item.value.id)
+  item.value = { ...item.value, favorite: updated.favorite }
+}
+
+function goLogin() {
+  router.push(`/login?redirect=/item/${itemId.value}`)
 }
 
 onMounted(async () => {
   try {
     await loadItem()
-    if (auth.isLogin) sender.value = auth.username
   } catch (e) {
     error.value = e instanceof Error ? e.message : '加载失败'
   }
@@ -67,7 +73,7 @@ onMounted(async () => {
           <span>浏览：{{ item.views }} 次</span>
           <span>发布时间：{{ formatDate(item.created_at) }}</span>
         </div>
-        <button class="btn" @click="favorite">
+        <button v-if="auth.isLogin" class="btn" @click="favorite">
           {{ item.favorite ? '★ 已收藏' : '☆ 收藏' }}
         </button>
       </div>
@@ -78,10 +84,15 @@ onMounted(async () => {
           <strong>{{ m.sender }}</strong>
           <p>{{ m.content }}</p>
         </div>
-        <div class="message-form">
-          <input v-model="sender" placeholder="昵称" class="search-input" />
+
+        <div v-if="auth.isLogin" class="message-form">
+          <div class="sender-line">昵称：{{ auth.username }}</div>
           <textarea v-model="content" placeholder="想说的话…" class="search-input" rows="2"></textarea>
-          <button class="btn primary" @click="sendMessage">发送留言</button>
+          <button class="btn primary" :disabled="!content.trim()" @click="sendMessage">发送留言</button>
+        </div>
+        <div v-else class="login-tip">
+          <p class="hint">登录后即可留言咨询</p>
+          <button class="btn primary" @click="goLogin">去登录</button>
         </div>
       </section>
     </section>

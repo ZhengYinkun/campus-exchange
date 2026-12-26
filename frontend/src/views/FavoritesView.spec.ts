@@ -5,9 +5,13 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import FavoritesView from './FavoritesView.vue'
 import { api } from '../api'
 
-vi.mock('../api', () => ({
-  api: { listItems: vi.fn(), toggleFavorite: vi.fn() },
-}))
+vi.mock('../api', async () => {
+  const actual = await vi.importActual<typeof import('../api')>('../api')
+  return {
+    ...actual,
+    api: { ...actual.api, listItems: vi.fn(), toggleFavorite: vi.fn() },
+  }
+})
 
 const sample = [
   {
@@ -27,6 +31,7 @@ function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/favorites', component: FavoritesView },
+      { path: '/login', component: { template: '<div/>' } },
       { path: '/item/:id', component: { template: '<div/>' } },
     ],
   })
@@ -35,6 +40,9 @@ function makeRouter() {
 describe('我的收藏视图', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    localStorage.clear()
+    localStorage.setItem('ce_token', 'tok-1')
+    localStorage.setItem('ce_user', '甲')
     vi.clearAllMocks()
     ;(globalThis as any).ResizeObserver = class {
       observe() {}
@@ -43,9 +51,20 @@ describe('我的收藏视图', () => {
     }
   })
 
+  it('未登录时跳转登录页', async () => {
+    localStorage.clear()
+    const router = makeRouter()
+    router.push('/favorites')
+    const wrapper = mount(FavoritesView, { global: { plugins: [router] } })
+    await router.isReady()
+    await wrapper.vm.$nextTick()
+    expect(router.currentRoute.value.fullPath).toContain('/login')
+  })
+
   it('挂载后渲染收藏物品卡片', async () => {
     vi.mocked(api.listItems).mockResolvedValue([sample[0]])
     const router = makeRouter()
+    router.push('/favorites')
     const wrapper = mount(FavoritesView, { global: { plugins: [router] } })
     await router.isReady()
     await wrapper.vm.$nextTick()
@@ -57,6 +76,7 @@ describe('我的收藏视图', () => {
   it('收藏为空时显示空状态', async () => {
     vi.mocked(api.listItems).mockResolvedValue([])
     const router = makeRouter()
+    router.push('/favorites')
     const wrapper = mount(FavoritesView, { global: { plugins: [router] } })
     await router.isReady()
     await vi.waitFor(() => expect(wrapper.text()).toContain('暂无收藏的物品'))

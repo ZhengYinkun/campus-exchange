@@ -5,9 +5,13 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import HomeView from './HomeView.vue'
 import { api } from '../api'
 
-vi.mock('../api', () => ({
-  api: { listItems: vi.fn(), toggleFavorite: vi.fn() },
-}))
+vi.mock('../api', async () => {
+  const actual = await vi.importActual<typeof import('../api')>('../api')
+  return {
+    ...actual,
+    api: { ...actual.api, listItems: vi.fn(), toggleFavorite: vi.fn() },
+  }
+})
 
 const sample = [
   {
@@ -35,6 +39,9 @@ function makeRouter() {
 describe('首页视图', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    localStorage.clear()
+    localStorage.setItem('ce_token', 'tok-1')
+    localStorage.setItem('ce_user', '甲')
     vi.clearAllMocks()
     ;(globalThis as any).ResizeObserver = class {
       observe() {}
@@ -53,14 +60,16 @@ describe('首页视图', () => {
     expect(wrapper.text()).toContain('高数教材')
   })
 
-  it('点击搜索按钮触发列表请求', async () => {
-    vi.mocked(api.listItems).mockResolvedValue([])
+  it('关键词在前端本地过滤', async () => {
+    vi.mocked(api.listItems).mockResolvedValue(sample)
     const router = makeRouter()
     const wrapper = mount(HomeView, { global: { plugins: [router] } })
     await router.isReady()
+    await vi.waitFor(() => expect(wrapper.findAll('.item-card')).toHaveLength(2))
     await wrapper.find('.search-input').setValue('键盘')
     await wrapper.find('.btn.primary').trigger('click')
-    expect(api.listItems).toHaveBeenCalledWith(expect.objectContaining({ keyword: '键盘' }))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.item-card')).toHaveLength(1)
   })
 
   it('加载失败时显示错误提示', async () => {

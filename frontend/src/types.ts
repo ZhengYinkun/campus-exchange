@@ -53,6 +53,5 @@ export interface ItemPayload {
   owner?: string
   contact: string
   image: string
-  favorite: boolean
   status: string
 }

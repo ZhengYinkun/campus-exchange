@@ -2,9 +2,11 @@
 import { onMounted, onUnmounted, computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useItemStore } from '../store/items'
+import { useAuthStore } from '../store/auth'
 import { CAMPUSES, SORT_OPTIONS } from '../types'
 
 const store = useItemStore()
+const auth = useAuthStore()
 const router = useRouter()
 const categories = ['', '教材书籍', '生活用品', '数码电子', '运动户外', '交通工具']
 const campusOptions = ['', ...CAMPUSES]
@@ -66,6 +68,10 @@ watch(totalPages, (tp) => {
 })
 
 onMounted(() => {
+  if (!auth.isLogin) {
+    router.push('/login?redirect=/favorites')
+    return
+  }
   store.fetchFavorites()
 })
 
@@ -75,14 +81,18 @@ onUnmounted(() => {
 
 function search() {
   page.value = 1
-  store.fetchFavorites()
 }
 
 function onSortChange() {
   if (!isPriceCustom.value) {
     store.setPriceRange('', '')
   }
-  search()
+  store.fetchFavorites()
+  page.value = 1
+}
+
+function onToggleFav(item: { id: number }) {
+  store.toggleFavorite(item.id)
 }
 
 function formatDate(iso: string) {
@@ -166,6 +176,9 @@ function openDetail(id: number) {
       <div class="card-meta">
         <span>浏览 {{ item.views }} 次</span>
         <span>{{ formatDate(item.created_at) }}</span>
+      </div>
+      <div class="card-actions">
+        <button class="fav-chip fav-chip-on" @click.stop="onToggleFav(item)">★ 已收藏</button>
       </div>
     </article>
   </div>

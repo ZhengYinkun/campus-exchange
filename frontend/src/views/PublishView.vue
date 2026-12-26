@@ -29,7 +29,6 @@ const form = reactive<ItemPayload>({
   owner: '',
   contact: '',
   image: '',
-  favorite: false,
   status: '在售',
 })
 const submitted = ref(false)

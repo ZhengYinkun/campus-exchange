@@ -19,7 +19,8 @@ export const useItemStore = defineStore('items', () => {
   const error = ref('')
   const resetTick = ref(0)
 
-  const favoriteCount = computed(() => items.value.filter((i) => i.favorite).length)
+  // 看板收藏数取当前用户收藏列表，列表筛选不影响看板统计。
+  const favoriteCount = computed(() => favoriteItems.value.length)
 
   function matchFilters(i: Item) {
     const matchKeyword =
@@ -28,7 +29,9 @@ export const useItemStore = defineStore('items', () => {
       i.description.includes(keyword.value)
     const matchCategory = !category.value || i.category === category.value
     const matchCampus = !campus.value || i.campus === campus.value
-    return matchKeyword && matchCategory && matchCampus
+    const matchMin = minPrice.value === '' || i.price >= Number(minPrice.value)
+    const matchMax = maxPrice.value === '' || i.price <= Number(maxPrice.value)
+    return matchKeyword && matchCategory && matchCampus && matchMin && matchMax
   }
 
   const filteredItems = computed(() => items.value.filter(matchFilters))
@@ -47,14 +50,8 @@ export const useItemStore = defineStore('items', () => {
     loading.value = true
     error.value = ''
     try {
-      items.value = await api.listItems({
-        keyword: keyword.value,
-        category: category.value,
-        campus: campus.value,
-        sort: sort.value,
-        minPrice: minPrice.value,
-        maxPrice: maxPrice.value,
-      })
+      // 列表始终拉取全量物品，筛选在前端本地完成，保证看板统计基于全量数据。
+      items.value = await api.listItems({ sort: sort.value })
     } catch (e) {
       error.value = e instanceof Error ? e.message : '加载失败'
     } finally {
@@ -81,8 +78,6 @@ export const useItemStore = defineStore('items', () => {
       favoriteItems.value = await api.listItems({
         favorite: true,
         sort: sort.value,
-        minPrice: minPrice.value,
-        maxPrice: maxPrice.value,
       })
     } catch (e) {
       error.value = e instanceof Error ? e.message : '加载失败'
@@ -126,11 +121,20 @@ export const useItemStore = defineStore('items', () => {
     const updated = await api.toggleFavorite(id)
     const idx = items.value.findIndex((i) => i.id === id)
     if (idx >= 0) items.value[idx] = updated
+    if (updated.favorite) {
+      if (!favoriteItems.value.some((i) => i.id === id)) {
+        favoriteItems.value = [...favoriteItems.value, updated]
+      }
+    } else {
+      favoriteItems.value = favoriteItems.value.filter((i) => i.id !== id)
+    }
+    return updated
   }
 
   function removeLocalItem(id: number) {
     myItems.value = myItems.value.filter((i) => i.id !== id)
     items.value = items.value.filter((i) => i.id !== id)
+    favoriteItems.value = favoriteItems.value.filter((i) => i.id !== id)
   }
 
   return {

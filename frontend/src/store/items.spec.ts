@@ -29,12 +29,12 @@ describe('item store', () => {
     vi.clearAllMocks()
   })
 
-  it('fetchItems 加载列表并计算收藏与校区计数', async () => {
+  it('fetchItems 加载列表并计算校区计数', async () => {
     vi.mocked(api.listItems).mockResolvedValue(sample)
     const store = useItemStore()
     await store.fetchItems()
     expect(store.items).toHaveLength(2)
-    expect(store.favoriteCount).toBe(1)
+    expect(store.favoriteCount).toBe(0)
     expect(store.campusCounts['东校区']).toBe(1)
     expect(store.campusCounts['北校区']).toBe(1)
     expect(store.campusCounts['白云校区']).toBe(0)
@@ -76,13 +76,15 @@ describe('item store', () => {
     expect(store.loading).toBe(false)
   })
 
-  it('toggleFavorite 更新对应物品', async () => {
+  it('toggleFavorite 更新对应物品并同步收藏列表', async () => {
     vi.mocked(api.listItems).mockResolvedValue(sample)
     const store = useItemStore()
     await store.fetchItems()
     vi.mocked(api.toggleFavorite).mockResolvedValue({ ...sample[1], favorite: true })
     await store.toggleFavorite(2)
     expect(store.items[1].favorite).toBe(true)
+    expect(store.favoriteItems).toHaveLength(1)
+    expect(store.favoriteCount).toBe(1)
   })
 
   it('空列表时收藏数与校区计数均为 0', async () => {

@@ -206,6 +206,78 @@ body {
 
 .my-actions { display: flex; gap: 10px; margin-top: 12px; }
 
+/* ===== 卡片信息层级与收藏按钮 ===== */
+.item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px;
+}
+
+.card-title { line-height: 1.4; margin: 8px 0 4px; }
+.card-desc { line-height: 1.6; }
+
+.card-footer { gap: 8px; flex-wrap: wrap; align-items: center; }
+.card-footer .owner { color: var(--text); }
+
+.card-actions { margin-top: 12px; display: flex; }
+
+.fav-chip {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+}
+
+.fav-chip:hover { border-color: var(--primary); color: var(--primary); }
+
+.fav-chip-on {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: #eef4ff;
+}
+
+.sender-line { font-size: 14px; color: var(--text); }
+
+.login-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
 @media (max-width: 760px) {
   .detail { grid-template-columns: 1fr; }
 }
+
+/*
+ * ===== 旧版卡片样式备份（改版前，保留以便对比回退）=====
+ * .card-grid {
+ *   display: grid;
+ *   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+ *   gap: 18px;
+ * }
+ * .item-card {
+ *   background: var(--card);
+ *   border: 1px solid var(--border);
+ *   border-radius: 12px;
+ *   padding: 18px;
+ *   cursor: pointer;
+ *   transition: box-shadow .15s, transform .15s;
+ * }
+ * .item-card:hover { box-shadow: 0 6px 18px rgba(31, 41, 55, .08); transform: translateY(-2px); }
+ * .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+ * .badge { background: #eef4ff; color: var(--primary); padding: 3px 10px; border-radius: 999px; font-size: 12px; }
+ * .price-block { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+ * .price { font-weight: 700; color: #e0563b; }
+ * .original-price { color: var(--muted); font-size: 12px; }
+ * .campus-tag { color: var(--primary); }
+ * .card-title { margin: 6px 0; font-size: 16px; }
+ * .card-desc { color: var(--muted); font-size: 13px; min-height: 38px; }
+ * .card-footer { display: flex; justify-content: space-between; margin-top: 10px; color: var(--muted); font-size: 13px; }
+ * .card-meta { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font-size: 12px; }
+ */
