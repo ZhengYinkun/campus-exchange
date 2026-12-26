@@ -26,10 +26,28 @@ const form = reactive<ItemPayload>({
 const submitted = ref(false)
 const error = ref('')
 
+function isValidPrice(value: unknown): boolean {
+  if (value === '' || value === null || value === undefined) return false
+  const n = Number(value)
+  return Number.isFinite(n) && n >= 0
+}
+
 async function submit() {
   error.value = ''
-  if (!form.title.trim() || !form.owner.trim()) {
-    error.value = '请填写物品标题和卖家昵称'
+  if (!form.title.trim()) {
+    error.value = '请填写物品标题'
+    return
+  }
+  if (!form.owner.trim()) {
+    error.value = '请填写卖家昵称'
+    return
+  }
+  if (!isValidPrice(form.price)) {
+    error.value = '二手价需为不小于 0 的数字'
+    return
+  }
+  if (form.original_price !== '' && form.original_price !== null && form.original_price !== undefined && !isValidPrice(form.original_price)) {
+    error.value = '原价需为不小于 0 的数字'
     return
   }
   try {

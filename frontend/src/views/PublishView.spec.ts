@@ -28,7 +28,20 @@ describe('发布页视图', () => {
     const wrapper = mount(PublishView, { global: { plugins: [router] } })
     await router.isReady()
     await wrapper.find('form').trigger('submit.prevent')
-    expect(wrapper.text()).toContain('请填写物品标题和卖家昵称')
+    expect(wrapper.text()).toContain('请填写物品标题')
+    expect(api.createItem).not.toHaveBeenCalled()
+  })
+
+  it('价格为负数时拦截提交并提示', async () => {
+    const router = makeRouter()
+    const wrapper = mount(PublishView, { global: { plugins: [router] } })
+    await router.isReady()
+    const inputs = wrapper.findAll('input')
+    await inputs[0].setValue('台灯')
+    await inputs[1].setValue('-5')
+    await inputs[3].setValue('丙')
+    await wrapper.find('form').trigger('submit.prevent')
+    expect(wrapper.text()).toContain('不小于 0')
     expect(api.createItem).not.toHaveBeenCalled()
   })
 
