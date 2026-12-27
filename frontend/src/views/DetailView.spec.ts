@@ -99,4 +99,21 @@ describe('详情页视图', () => {
     await wrapper.findAll('.btn')[0].trigger('click')
     expect(api.toggleFavorite).toHaveBeenCalledWith(1)
   })
+
+  it('点击物品图片弹出大图预览并可关闭', async () => {
+    const withImg = { ...item, image: '/seed/book.jpg' }
+    vi.mocked(api.getItem).mockResolvedValue(withImg)
+    vi.mocked(api.listMessages).mockResolvedValue([])
+    const router = makeRouter()
+    router.push('/item/1')
+    await router.isReady()
+    const wrapper = mount(DetailView, { global: { plugins: [router] } })
+    await vi.waitFor(() => expect(wrapper.find('.detail-img').exists()).toBe(true))
+    expect(wrapper.find('.image-lightbox').exists()).toBe(false)
+    await wrapper.find('.detail-img').trigger('click')
+    expect(wrapper.find('.image-lightbox').exists()).toBe(true)
+    expect(wrapper.find('.lightbox-img').attributes('src')).toBe('/seed/book.jpg')
+    await wrapper.find('.lightbox-close').trigger('click')
+    expect(wrapper.find('.image-lightbox').exists()).toBe(false)
+  })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, onUnmounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { useAuthStore } from '../store/auth'
@@ -15,7 +15,16 @@ const item = ref<Item | null>(null)
 const messages = ref<Message[]>([])
 const content = ref('')
 const error = ref('')
+const preview = ref(false)
 const itemId = computed(() => Number(route.params.id))
+
+function closePreview() {
+  preview.value = false
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape') closePreview()
+}
 
 function formatDate(iso: string) {
   return iso ? iso.slice(0, 10) : ''
@@ -44,11 +53,16 @@ function goLogin() {
 }
 
 onMounted(async () => {
+  window.addEventListener('keydown', onKeydown)
   try {
     await loadItem()
   } catch (e) {
     error.value = e instanceof Error ? e.message : '加载失败'
   }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
 })
 </script>
 
@@ -57,7 +71,13 @@ onMounted(async () => {
   <template v-else-if="item">
     <section class="detail">
       <div class="detail-main">
-        <img v-if="item.image" :src="item.image" class="detail-img" alt="物品图片" />
+        <img
+          v-if="item.image"
+          :src="item.image"
+          class="detail-img zoomable"
+          alt="物品图片"
+          @click="preview = true"
+        />
         <div class="card-top">
           <span class="badge">{{ item.category }}</span>
           <div class="price-block">
@@ -98,5 +118,10 @@ onMounted(async () => {
         </div>
       </section>
     </section>
+
+    <div v-if="preview && item.image" class="image-lightbox" @click.self="closePreview">
+      <img :src="item.image" class="lightbox-img" alt="大图预览" />
+      <button class="lightbox-close" aria-label="关闭" @click="closePreview">×</button>
+    </div>
   </template>
 </template>
