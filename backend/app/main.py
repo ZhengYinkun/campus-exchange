@@ -40,14 +40,36 @@ NICKNAMES = [
 CAMPUSES = ["东校区", "西校区", "北校区", "白云校区", "河源校区"]
 CONDITIONS = ["全新", "九成新", "八成新", "有磨损"]
 
-CATEGORY_IMAGES = {
-    "教材书籍": "seed/book.jpg",
-    "生活用品": "seed/lamp.jpg",
-    "数码电子": "seed/keyboard.jpg",
-    "运动户外": "seed/racket.jpg",
-    "交通工具": "seed/bike.jpg",
-}
+# 按标题关键词匹配实物图；未命中关键词的物品详情页不展示图片。
+TITLE_IMAGE_MAP = [
+    ("台灯", "seed/lamp.jpg"),
+    ("保温杯", "seed/cup.jpg"),
+    ("键盘", "seed/keyboard.jpg"),
+    ("耳机", "seed/headphone.jpg"),
+    ("显示器", "seed/monitor.jpg"),
+    ("鼠标", "seed/mouse.jpg"),
+    ("音箱", "seed/speaker.jpg"),
+    ("充电宝", "seed/powerbank.jpg"),
+    ("哑铃", "seed/dumbbell.jpg"),
+    ("篮球", "seed/basketball.jpg"),
+    ("头盔", "seed/helmet.jpg"),
+    ("羽毛球拍", "seed/racket.jpg"),
+    ("通勤代步", "seed/bike.jpg"),
+]
 IMAGE_BASE = "/campus-exchange/"
+
+MESSAGE_CONTENTS = [
+    "还在吗？物品还出不出",
+    "可以小刀吗，能便宜一点吗",
+    "是哪个校区的，方便面交吗",
+    "成色和描述一致吗，能看实拍图吗",
+    "配件都齐全吗，还在保修期吗",
+    "什么时候可以交易，周末有空吗",
+    "能留到我周末回学校吗",
+    "学生价能不能再优惠一点",
+    "和图片上一样吗，有没有明显瑕疵",
+    "已经出掉了吗，我可以自提",
+]
 
 CATEGORY_TEMPLATES = {
     "教材书籍": {
@@ -144,8 +166,13 @@ def build_seed_items(count: int = 60):
         price = round(original * rng.uniform(0.3, 0.75))
         owner = rng.choice(NICKNAMES)
         image = ""
-        if rng.random() < 0.5 and category in CATEGORY_IMAGES:
-            image = IMAGE_BASE + CATEGORY_IMAGES[category]
+        if category == "教材书籍":
+            image = IMAGE_BASE + "seed/book.jpg"
+        else:
+            for keyword, filename in TITLE_IMAGE_MAP:
+                if keyword in title:
+                    image = IMAGE_BASE + filename
+                    break
         created_at = now - timedelta(days=rng.randint(0, 30), hours=rng.randint(0, 23))
         items.append({
             "title": title,
@@ -169,11 +196,33 @@ SEED_ITEMS = build_seed_items()
 
 
 def seed_data():
-    """表为空时写入示例物品，便于演示和测试页面展示。"""
+    """表为空时写入示例物品与模拟留言，便于演示和测试页面展示。"""
     db = SessionLocal()
     if db.query(Item).count() == 0:
+        items = []
         for row in SEED_ITEMS:
-            db.add(Item(**row))
+            item = Item(**row)
+            db.add(item)
+            items.append(item)
+        db.flush()
+
+        msg_rng = random.Random(20261227)
+        for item in items:
+            views = item.views or 0
+            # 浏览热度越高，咨询留言越多；少量随机抖动，避免数量完全一致。
+            count = max(0, round(views / 35)) + msg_rng.randint(0, 1)
+            for _ in range(count):
+                created_at = item.created_at + timedelta(
+                    minutes=msg_rng.randint(0, 60 * 24 * 20)
+                )
+                db.add(
+                    Message(
+                        item_id=item.id,
+                        sender=msg_rng.choice(NICKNAMES),
+                        content=msg_rng.choice(MESSAGE_CONTENTS),
+                        created_at=created_at,
+                    )
+                )
         db.commit()
     db.close()
 
