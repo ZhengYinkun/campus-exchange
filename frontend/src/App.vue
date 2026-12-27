@@ -47,6 +47,7 @@ async function logout() {
         <RouterLink to="/publish">发布物品</RouterLink>
         <RouterLink to="/favorites">我的收藏</RouterLink>
         <RouterLink to="/my">我的发布</RouterLink>
+        <RouterLink to="/drafts">我的草稿</RouterLink>
         <template v-if="!auth.isLogin">
           <RouterLink to="/login" class="nav-login">登录</RouterLink>
         </template>
@@ -56,8 +57,6 @@ async function logout() {
             <span class="caret">▾</span>
           </button>
           <div v-if="menuOpen" class="user-menu" @click.stop>
-            <RouterLink to="/my" @click="closeMenu">我的发布</RouterLink>
-            <RouterLink to="/favorites" @click="closeMenu">我的收藏</RouterLink>
             <RouterLink to="/profile" @click="closeMenu">修改资料</RouterLink>
             <button class="menu-link" @click="logout">退出登录</button>
           </div>

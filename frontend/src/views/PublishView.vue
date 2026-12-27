@@ -69,6 +69,12 @@ async function onPickImage(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
+  if (!file.type.startsWith('image/')) {
+    error.value = '请选择图片格式的文件（如 JPG、PNG、GIF）'
+    input.value = ''
+    return
+  }
+  error.value = ''
   try {
     form.image = await compressImage(file)
   } catch {
@@ -98,39 +104,67 @@ onMounted(async () => {
       form.contact = item.contact
       form.owner = item.owner
       form.image = item.image
+      form.status = item.status
     } catch (e) {
       error.value = e instanceof Error ? e.message : '加载失败'
     }
   }
 })
 
-async function submit() {
-  error.value = ''
+function validateForPublish(): boolean {
   if (!form.title.trim()) {
     error.value = '请填写物品标题'
-    return
+    return false
   }
   if (!isValidPrice(form.price)) {
     error.value = '二手价需为不小于 0 的数字'
-    return
+    return false
+  }
+  if (!form.contact.trim()) {
+    error.value = '请填写联系方式'
+    return false
+  }
+  if (!form.description.trim()) {
+    error.value = '请填写物品描述'
+    return false
   }
   if (form.original_price !== '' && form.original_price !== null && form.original_price !== undefined && !isValidPrice(form.original_price)) {
     error.value = '原价需为不小于 0 的数字'
-    return
+    return false
   }
+  return true
+}
+
+async function persist(status: string, redirect: (id: number) => string) {
   form.owner = auth.username
+  form.status = status
+  if (editingId.value) {
+    const updated = await api.updateItem(editingId.value, form)
+    submitted.value = true
+    router.push(redirect(updated.id))
+  } else {
+    const created = await api.createItem(form)
+    submitted.value = true
+    router.push(redirect(created.id))
+  }
+}
+
+async function submit() {
+  error.value = ''
+  if (!validateForPublish()) return
   try {
-    if (editingId.value) {
-      const updated = await api.updateItem(editingId.value, form)
-      submitted.value = true
-      router.push(`/item/${updated.id}`)
-    } else {
-      const created = await api.createItem(form)
-      submitted.value = true
-      router.push(`/item/${created.id}`)
-    }
+    await persist('在售', (id) => `/item/${id}`)
   } catch (e) {
     error.value = e instanceof Error ? e.message : '发布失败'
+  }
+}
+
+async function saveDraft() {
+  error.value = ''
+  try {
+    await persist('草稿', () => '/drafts')
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '草稿保存失败'
   }
 }
 </script>
@@ -139,11 +173,11 @@ async function submit() {
   <section class="publish-wrap">
     <div class="publish-card">
       <h1>{{ editingId ? '修改闲置物品' : '发布闲置物品' }}</h1>
-      <p v-if="submitted" class="hint">提交成功，正在跳转…</p>
+      <p v-if="submitted" class="hint">保存成功，正在跳转…</p>
       <p v-if="error" class="hint error">{{ error }}</p>
 
       <form class="form" @submit.prevent="submit">
-        <label>物品标题
+        <label>物品标题 <span class="required">*</span>
           <input v-model="form.title" class="search-input" maxlength="100" />
         </label>
         <label>分类
@@ -151,10 +185,10 @@ async function submit() {
             <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
           </select>
         </label>
-        <label>二手价（元）
+        <label>二手价（元） <span class="required">*</span>
           <input v-model.number="form.price" type="number" min="0" step="1" class="search-input" />
         </label>
-        <label>原价（元）
+        <label>原价（元，可不填）
           <input v-model.number="form.original_price" type="number" min="0" step="1" class="search-input" />
         </label>
         <label>所在校区
@@ -167,20 +201,23 @@ async function submit() {
             <option v-for="c in conditions" :key="c" :value="c">{{ c }}</option>
           </select>
         </label>
-        <label>联系方式
+        <label>联系方式 <span class="required">*</span>
           <input v-model="form.contact" class="search-input" maxlength="50" />
         </label>
-        <label>物品图片
+        <label>物品图片（可不填，仅支持图片格式）
           <input type="file" accept="image/*" class="file-input" @change="onPickImage" />
         </label>
         <div v-if="form.image" class="img-preview-wrap">
           <img :src="form.image" class="img-preview" alt="物品图片" />
           <button type="button" class="btn" @click="clearImage">移除图片</button>
         </div>
-        <label>物品描述
+        <label>物品描述 <span class="required">*</span>
           <textarea v-model="form.description" rows="4" class="search-input" maxlength="1000"></textarea>
         </label>
-        <button type="submit" class="btn primary">{{ editingId ? '保存修改' : '提交发布' }}</button>
+        <div class="form-actions">
+          <button type="button" class="btn draft-btn" @click="saveDraft">保存草稿</button>
+          <button type="submit" class="btn primary submit-btn">{{ editingId ? '保存修改' : '提交发布' }}</button>
+        </div>
       </form>
     </div>
   </section>

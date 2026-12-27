@@ -9,6 +9,7 @@ export const useItemStore = defineStore('items', () => {
   const items = ref<Item[]>([])
   const myItems = ref<Item[]>([])
   const favoriteItems = ref<Item[]>([])
+  const draftItems = ref<Item[]>([])
   const keyword = ref('')
   const category = ref('')
   const campus = ref('')
@@ -86,6 +87,18 @@ export const useItemStore = defineStore('items', () => {
     }
   }
 
+  async function fetchDrafts() {
+    loading.value = true
+    error.value = ''
+    try {
+      draftItems.value = await api.listItems({ status: '草稿', sort: 'latest' })
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : '加载失败'
+    } finally {
+      loading.value = false
+    }
+  }
+
   function setKeyword(value: string) {
     keyword.value = value
   }
@@ -135,12 +148,14 @@ export const useItemStore = defineStore('items', () => {
     myItems.value = myItems.value.filter((i) => i.id !== id)
     items.value = items.value.filter((i) => i.id !== id)
     favoriteItems.value = favoriteItems.value.filter((i) => i.id !== id)
+    draftItems.value = draftItems.value.filter((i) => i.id !== id)
   }
 
   return {
     items,
     myItems,
     favoriteItems,
+    draftItems,
     keyword,
     category,
     campus,
@@ -157,6 +172,7 @@ export const useItemStore = defineStore('items', () => {
     fetchItems,
     fetchMyItems,
     fetchFavorites,
+    fetchDrafts,
     setKeyword,
     setCategory,
     setCampus,
