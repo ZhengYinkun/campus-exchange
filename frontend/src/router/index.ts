@@ -5,6 +5,7 @@ import PublishView from '../views/PublishView.vue'
 import LoginView from '../views/LoginView.vue'
 import MyView from '../views/MyView.vue'
 import FavoritesView from '../views/FavoritesView.vue'
+import ProfileView from '../views/ProfileView.vue'
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -15,6 +16,7 @@ const router = createRouter({
     { path: '/login', name: 'login', component: LoginView },
     { path: '/my', name: 'my', component: MyView },
     { path: '/favorites', name: 'favorites', component: FavoritesView },
+    { path: '/profile', name: 'profile', component: ProfileView },
   ],
 })
 

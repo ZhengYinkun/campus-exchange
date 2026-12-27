@@ -81,10 +81,15 @@ export const api = {
       body: JSON.stringify({ sender, content }),
     }),
   account: (username: string, password: string) =>
-    request<{ username: string; token: string }>('/auth/account', {
+    request<{ username: string; nickname: string; token: string }>('/auth/account', {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     }),
-  me: () => request<{ username: string }>('/auth/me'),
+  me: () => request<{ username: string; nickname: string; token: string }>('/auth/me'),
+  updateProfile: (payload: { nickname?: string; old_password?: string; new_password?: string }) =>
+    request<{ username: string; nickname: string; token: string }>('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
 }

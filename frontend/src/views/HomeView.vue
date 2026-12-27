@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useItemStore } from '../store/items'
 import { useAuthStore } from '../store/auth'
 import ReactStatsWidget from '../widget/ReactStatsWidget.vue'
-import { CAMPUSES, SORT_OPTIONS } from '../types'
+import { CAMPUSES, SORT_OPTIONS, formatPrice } from '../types'
 
 const store = useItemStore()
 const auth = useAuthStore()
@@ -195,11 +195,12 @@ function openDetail(id: number) {
 
   <div v-else ref="gridEl" class="card-grid">
     <article v-for="item in pagedItems" :key="item.id" class="item-card" @click="openDetail(item.id)">
+      <img v-if="item.image" :src="item.image" class="card-thumb" alt="物品图片" />
       <div class="card-top">
         <span class="badge">{{ item.category }}</span>
         <div class="price-block">
-          <span class="price">¥{{ item.price }}</span>
-          <span v-if="item.original_price > 0" class="original-price">原价 ¥{{ item.original_price }}</span>
+          <span class="price">¥{{ formatPrice(item.price) }}</span>
+          <span v-if="item.original_price > 0" class="original-price">原价 ¥{{ formatPrice(item.original_price) }}</span>
         </div>
       </div>
       <h3 class="card-title">{{ item.title }}</h3>

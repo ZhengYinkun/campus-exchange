@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '../store/auth'
 import { useItemStore } from '../store/items'
 import { api } from '../api'
+import { formatPrice } from '../types'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -45,11 +46,12 @@ async function removeItem(id: number) {
 
     <div v-else class="card-grid">
       <article v-for="item in store.myItems" :key="item.id" class="item-card">
+        <img v-if="item.image" :src="item.image" class="card-thumb" alt="物品图片" />
         <div class="card-top">
           <span class="badge">{{ item.category }}</span>
           <div class="price-block">
-            <span class="price">¥{{ item.price }}</span>
-            <span v-if="item.original_price > 0" class="original-price">原价 ¥{{ item.original_price }}</span>
+            <span class="price">¥{{ formatPrice(item.price) }}</span>
+            <span v-if="item.original_price > 0" class="original-price">原价 ¥{{ formatPrice(item.original_price) }}</span>
           </div>
         </div>
         <h3 class="card-title">{{ item.title }}</h3>

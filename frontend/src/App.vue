@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useAuthStore } from './store/auth'
 import { useItemStore } from './store/items'
@@ -7,9 +7,15 @@ import { useItemStore } from './store/items'
 const auth = useAuthStore()
 const items = useItemStore()
 const router = useRouter()
+const menuOpen = ref(false)
 
 onMounted(() => {
   auth.restore()
+  document.addEventListener('click', closeMenu)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', closeMenu)
 })
 
 function goHome() {
@@ -17,7 +23,16 @@ function goHome() {
   router.push('/')
 }
 
+function toggleMenu() {
+  menuOpen.value = !menuOpen.value
+}
+
+function closeMenu() {
+  menuOpen.value = false
+}
+
 async function logout() {
+  closeMenu()
   await auth.logout()
   router.push('/')
 }
@@ -31,12 +46,22 @@ async function logout() {
         <RouterLink to="/" @click.prevent="goHome">首页</RouterLink>
         <RouterLink to="/publish">发布物品</RouterLink>
         <RouterLink to="/favorites">我的收藏</RouterLink>
-        <RouterLink v-if="auth.isLogin" to="/my">我的发布</RouterLink>
-        <RouterLink v-if="!auth.isLogin" to="/login">登录</RouterLink>
-        <template v-else>
-          <span class="nav-user">{{ auth.username }}</span>
-          <button class="nav-link-btn" @click="logout">退出</button>
+        <RouterLink to="/my">我的发布</RouterLink>
+        <template v-if="!auth.isLogin">
+          <RouterLink to="/login" class="nav-login">登录</RouterLink>
         </template>
+        <div v-else class="nav-user-box">
+          <button class="nav-user" @click.stop="toggleMenu">
+            {{ auth.nickname || auth.username }}
+            <span class="caret">▾</span>
+          </button>
+          <div v-if="menuOpen" class="user-menu" @click.stop>
+            <RouterLink to="/my" @click="closeMenu">我的发布</RouterLink>
+            <RouterLink to="/favorites" @click="closeMenu">我的收藏</RouterLink>
+            <RouterLink to="/profile" @click="closeMenu">修改资料</RouterLink>
+            <button class="menu-link" @click="logout">退出登录</button>
+          </div>
+        </div>
       </nav>
     </div>
   </header>

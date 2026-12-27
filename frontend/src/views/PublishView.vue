@@ -40,6 +40,46 @@ function isValidPrice(value: unknown): boolean {
   return Number.isFinite(n) && n >= 0
 }
 
+function compressImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new Image()
+      img.onload = () => {
+        const maxW = 640
+        const scale = Math.min(1, maxW / img.width)
+        const w = Math.round(img.width * scale)
+        const h = Math.round(img.height * scale)
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        ctx?.drawImage(img, 0, 0, w, h)
+        resolve(canvas.toDataURL('image/jpeg', 0.85))
+      }
+      img.onerror = reject
+      img.src = String(reader.result)
+    }
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
+
+async function onPickImage(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  try {
+    form.image = await compressImage(file)
+  } catch {
+    error.value = '图片读取失败，请换一张试试'
+  }
+}
+
+function clearImage() {
+  form.image = ''
+}
+
 onMounted(async () => {
   if (!auth.isLogin) {
     router.push('/login?redirect=/publish')
@@ -57,6 +97,7 @@ onMounted(async () => {
       form.condition = item.condition
       form.contact = item.contact
       form.owner = item.owner
+      form.image = item.image
     } catch (e) {
       error.value = e instanceof Error ? e.message : '加载失败'
     }
@@ -129,6 +170,13 @@ async function submit() {
         <label>联系方式
           <input v-model="form.contact" class="search-input" maxlength="50" />
         </label>
+        <label>物品图片
+          <input type="file" accept="image/*" class="file-input" @change="onPickImage" />
+        </label>
+        <div v-if="form.image" class="img-preview-wrap">
+          <img :src="form.image" class="img-preview" alt="物品图片" />
+          <button type="button" class="btn" @click="clearImage">移除图片</button>
+        </div>
         <label>物品描述
           <textarea v-model="form.description" rows="4" class="search-input" maxlength="1000"></textarea>
         </label>

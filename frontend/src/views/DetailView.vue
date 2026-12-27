@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { useAuthStore } from '../store/auth'
 import { useItemStore } from '../store/items'
+import { formatPrice } from '../types'
 import type { Item, Message } from '../types'
 
 const route = useRoute()
@@ -27,7 +28,7 @@ async function loadItem() {
 
 async function sendMessage() {
   if (!auth.isLogin || !content.value.trim()) return
-  await api.addMessage(itemId.value, auth.username, content.value.trim())
+  await api.addMessage(itemId.value, auth.nickname || auth.username, content.value.trim())
   content.value = ''
   messages.value = await api.listMessages(itemId.value)
 }
@@ -56,11 +57,12 @@ onMounted(async () => {
   <template v-else-if="item">
     <section class="detail">
       <div class="detail-main">
+        <img v-if="item.image" :src="item.image" class="detail-img" alt="物品图片" />
         <div class="card-top">
           <span class="badge">{{ item.category }}</span>
           <div class="price-block">
-            <span class="price">¥{{ item.price }}</span>
-            <span v-if="item.original_price > 0" class="original-price">原价 ¥{{ item.original_price }}</span>
+            <span class="price">¥{{ formatPrice(item.price) }}</span>
+            <span v-if="item.original_price > 0" class="original-price">原价 ¥{{ formatPrice(item.original_price) }}</span>
           </div>
         </div>
         <h1>{{ item.title }}</h1>
@@ -86,7 +88,7 @@ onMounted(async () => {
         </div>
 
         <div v-if="auth.isLogin" class="message-form">
-          <div class="sender-line">昵称：{{ auth.username }}</div>
+          <div class="sender-line">昵称：{{ auth.nickname || auth.username }}</div>
           <textarea v-model="content" placeholder="想说的话…" class="search-input" rows="2"></textarea>
           <button class="btn primary" :disabled="!content.trim()" @click="sendMessage">发送留言</button>
         </div>

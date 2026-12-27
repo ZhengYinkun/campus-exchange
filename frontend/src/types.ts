@@ -34,6 +34,11 @@ export interface Item {
   created_at: string
 }
 
+/** 价格展示：整数不带小数，非整数最多保留一位。 */
+export function formatPrice(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1)
+}
+
 export interface Message {
   id: number
   item_id: number
