@@ -14,7 +14,7 @@ class ItemIn(BaseModel):
     condition: str = Field("九成新")
     owner: str = Field("", max_length=30)
     contact: str = Field("", max_length=50)
-    image: str = Field("", max_length=200)
+    image: str = Field("", max_length=200_000)
     status: str = Field("在售")
 
 
@@ -35,9 +35,16 @@ class LoginIn(BaseModel):
 
 class LoginOut(BaseModel):
     username: str
+    nickname: str = ""
     token: str
 
     model_config = {"from_attributes": True}
+
+
+class ProfileIn(BaseModel):
+    nickname: Optional[str] = Field(None, min_length=1, max_length=30)
+    old_password: Optional[str] = Field(None, max_length=64)
+    new_password: Optional[str] = Field(None, min_length=6, max_length=64)
 
 
 class MessageIn(BaseModel):

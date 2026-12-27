@@ -9,6 +9,7 @@ class User(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String(30), nullable=False, unique=True, index=True)
+    nickname = Column(String(30), nullable=False, default="")
     salt = Column(String(64), nullable=False)
     password_hash = Column(String(128), nullable=False)
     token = Column(String(64), nullable=True, index=True)

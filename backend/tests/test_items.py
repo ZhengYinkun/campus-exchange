@@ -56,9 +56,8 @@ def test_filter_category_and_campus(client):
     resp = client.get("/api/items", params={"category": "交通工具", "campus": "河源校区"})
     assert resp.status_code == 200
     data = resp.json()
-    assert len(data) == 1
-    assert data[0]["category"] == "交通工具"
-    assert data[0]["campus"] == "河源校区"
+    assert all(item["category"] == "交通工具" for item in data)
+    assert all(item["campus"] == "河源校区" for item in data)
 
 
 def test_get_item_detail_increases_views(client):

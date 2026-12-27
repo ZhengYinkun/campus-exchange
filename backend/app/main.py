@@ -1,4 +1,7 @@
 """FastAPI 应用入口：创建表、注入种子数据、注册路由、开启跨域。"""
+import random
+from datetime import datetime, timedelta, timezone
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -24,28 +27,131 @@ app.include_router(messages.router)
 app.include_router(auth.router)
 
 
-SEED_ITEMS = [
-    {"title": "九成新高数教材（上下册）", "description": "大一教材，笔记很少，适合下学期复习", "category": "教材书籍", "price": 18.0, "original_price": 35.0, "campus": "东校区", "condition": "九成新", "owner": "同学A", "contact": "微信 yk-2024", "image": "", "status": "在售"},
-    {"title": "桌面台灯 可调光", "description": "三档色温，充电款，宿舍用刚好", "category": "生活用品", "price": 25.0, "original_price": 40.0, "campus": "西校区", "condition": "八成新", "owner": "同学B", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "机械键盘 87 键 红轴", "description": "自用一年，按键无故障，支持热插拔", "category": "数码电子", "price": 120.0, "original_price": 199.0, "campus": "北校区", "condition": "九成新", "owner": "同学C", "contact": "微信 keyboard-87", "image": "", "status": "在售"},
-    {"title": "健身瑜伽垫", "description": "加厚防滑，宿舍健身用，无破损", "category": "运动户外", "price": 20.0, "original_price": 50.0, "campus": "白云校区", "condition": "八成新", "owner": "同学D", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "自行车 通勤代步", "description": "26 寸，刹车灵敏，离校转出", "category": "交通工具", "price": 150.0, "original_price": 260.0, "campus": "河源校区", "condition": "有磨损", "owner": "同学E", "contact": "电话 138****0000", "image": "", "status": "在售"},
-    {"title": "高等数学辅导习题集", "description": "带课后习题解析，字迹工整", "category": "教材书籍", "price": 12.0, "original_price": 28.0, "campus": "东校区", "condition": "九成新", "owner": "同学F", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "宿舍收纳置物架", "description": "多层铁艺，可放书和杂物，拆装方便", "category": "生活用品", "price": 18.0, "original_price": 36.0, "campus": "东校区", "condition": "八成新", "owner": "同学G", "contact": "微信 shelf-66", "image": "", "status": "在售"},
-    {"title": "蓝牙耳机 半入耳", "description": "续航不错，通话清晰，配充电仓", "category": "数码电子", "price": 65.0, "original_price": 129.0, "campus": "东校区", "condition": "九成新", "owner": "同学H", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "羽毛球拍 入门款", "description": "碳素拍身，含拍套，适合课余打球", "category": "运动户外", "price": 35.0, "original_price": 80.0, "campus": "东校区", "condition": "八成新", "owner": "同学I", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "大学英语四六级词汇书", "description": "高频词标注齐全，适合备考", "category": "教材书籍", "price": 10.0, "original_price": 25.0, "campus": "白云校区", "condition": "九成新", "owner": "同学J", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "床上四件套", "description": "纯棉面料，洗过几次，无破损", "category": "生活用品", "price": 45.0, "original_price": 99.0, "campus": "白云校区", "condition": "八成新", "owner": "同学K", "contact": "微信 bed-22", "image": "", "status": "在售"},
-    {"title": "二手显示器 24 寸", "description": "IPS 屏，接口齐全，办公看剧都合适", "category": "数码电子", "price": 280.0, "original_price": 599.0, "campus": "白云校区", "condition": "九成新", "owner": "同学L", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "跑步运动鞋", "description": "减震舒适，日常慢跑穿，鞋底略有磨损", "category": "运动户外", "price": 60.0, "original_price": 159.0, "campus": "白云校区", "condition": "有磨损", "owner": "同学M", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "马原教材 最新版", "description": "课程用书，笔记较少，卷面干净", "category": "教材书籍", "price": 15.0, "original_price": 32.0, "campus": "河源校区", "condition": "九成新", "owner": "同学N", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "小容量电饭煲", "description": "一人食适用，煮饭煲汤均可，功能正常", "category": "生活用品", "price": 55.0, "original_price": 120.0, "campus": "河源校区", "condition": "八成新", "owner": "同学O", "contact": "微信 rice-88", "image": "", "status": "在售"},
-    {"title": "移动硬盘 500G", "description": "存资料用，读写稳定，配数据线", "category": "数码电子", "price": 90.0, "original_price": 180.0, "campus": "河源校区", "condition": "九成新", "owner": "同学P", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "哑铃一对 可拆装", "description": "包胶哑铃，宿舍健身力量训练用", "category": "运动户外", "price": 40.0, "original_price": 88.0, "campus": "河源校区", "condition": "八成新", "owner": "同学Q", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "考研英语真题集", "description": "历年真题带解析，适合备考同学", "category": "教材书籍", "price": 22.0, "original_price": 45.0, "campus": "河源校区", "condition": "九成新", "owner": "同学R", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "保温杯 500ml", "description": "保温效果好，杯身无磕碰", "category": "生活用品", "price": 15.0, "original_price": 30.0, "campus": "西校区", "condition": "九成新", "owner": "同学S", "contact": "站内留言", "image": "", "status": "在售"},
-    {"title": "无线鼠标 静音款", "description": "轻量化便携，续航持久，按键安静", "category": "数码电子", "price": 28.0, "original_price": 59.0, "campus": "北校区", "condition": "八成新", "owner": "同学T", "contact": "站内留言", "image": "", "status": "在售"},
+SURNAMES = list("李王张刘陈杨黄赵周吴徐孙马朱胡郭何林罗高郑梁谢宋唐许韩冯邓曹彭曾肖田董潘袁蔡蒋余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃戴莫孔向汤")
+GIVEN_NAMES = [
+    "伟", "芳", "娜", "敏", "静", "丽", "强", "磊", "军", "洋", "勇", "艳", "杰",
+    "娟", "涛", "明", "超", "秀", "霞", "平", "刚", "桂华", "玉萍", "红", "娥",
+    "玲", "芬", "燕", "哲", "浩宇", "欣怡", "子轩", "雨涵", "梓涵", "浩然", "一诺",
+    "思远", "嘉懿", "晨曦", "雨晴", "梓萱", "宇航", "欣妍", "俊杰", "雨欣",
 ]
+
+CAMPUSES = ["东校区", "西校区", "北校区", "白云校区", "河源校区"]
+CONDITIONS = ["全新", "九成新", "八成新", "有磨损"]
+
+CATEGORY_TEMPLATES = {
+    "教材书籍": {
+        "titles": [
+            "《高等数学》教材（上下册）", "大学英语四六级词汇书", "马原教材 最新版",
+            "高等数学辅导习题集", "考研英语历年真题集", "线性代数讲义",
+            "概率论与数理统计教材", "Python 程序设计教程", "数据结构辅导用书",
+            "计算机组成原理笔记", "大学物理教材", "经济学基础课本",
+        ],
+        "descs": [
+            "课程用书，笔记很少，卷面干净，适合下学期复习",
+            "带课后习题解析，字迹工整，无缺页",
+            "备考用资料，重点内容已标注，可直接带走",
+            "闲置转出，内页完好，只有少量划线",
+        ],
+        "price": (8, 35),
+    },
+    "生活用品": {
+        "titles": [
+            "桌面台灯 可调光", "宿舍收纳置物架", "床上四件套", "小容量电饭煲",
+            "保温杯 500ml", "宿舍风扇 静音款", "穿衣镜 全身镜", "晾衣架 折叠款",
+            "桌面收纳盒", "洗衣液囤货装", "宿舍拖鞋 防滑", "毛巾浴巾套装",
+        ],
+        "descs": [
+            "宿舍用刚好，功能正常，无破损",
+            "洗过几次，成色如图，搬家转出",
+            "多层铁艺，拆装方便，放书和杂物都合适",
+            "闲置转出，日常使用痕迹明显，不影响使用",
+        ],
+        "price": (12, 60),
+    },
+    "数码电子": {
+        "titles": [
+            "机械键盘 87 键 红轴", "蓝牙耳机 半入耳", "二手显示器 24 寸",
+            "移动硬盘 500G", "无线鼠标 静音款", "便携蓝牙音箱", "USB 扩展坞",
+            "充电器与数据线套装", "电脑散热器", "二手充电宝 20000mAh",
+            "手写板 入门款", "摄像头 高清款",
+        ],
+        "descs": [
+            "自用一年，按键无故障，配件齐全",
+            "续航不错，通话清晰，配充电仓",
+            "IPS 屏，接口齐全，办公看剧都合适",
+            "存资料用，读写稳定，数据线一并给",
+        ],
+        "price": (25, 300),
+    },
+    "运动户外": {
+        "titles": [
+            "健身瑜伽垫", "羽毛球拍 入门款", "跑步运动鞋", "哑铃一对 可拆装",
+            "跳绳 计数款", "篮球 7 号", "骑行头盔", "护膝护肘套装",
+            "运动水壶", "瑜伽弹力带", "乒乓球拍一对", "登山背包",
+        ],
+        "descs": [
+            "加厚防滑，宿舍健身用，无破损",
+            "碳素拍身，含拍套，适合课余打球",
+            "减震舒适，日常慢跑穿，鞋底略有磨损",
+            "包胶可拆装，宿舍力量训练用",
+        ],
+        "price": (15, 80),
+    },
+    "交通工具": {
+        "titles": [
+            "自行车 通勤代步", "电动车后座配件", "头盔 安全款",
+            "自行车锁 密码锁", "骑行手套", "电动车充电器",
+            "自行车车筐", "防滑车胎", "后视镜一对", "电动车脚撑",
+            "自行车挡泥板", "便携打气筒",
+        ],
+        "descs": [
+            "26 寸，刹车灵敏，离校转出",
+            "通勤代步用，保养得当，骑行顺畅",
+            "闲置配件转出，尺寸通用，成色一般",
+            "正常使用痕迹，功能完好，可当面验货",
+        ],
+        "price": (10, 180),
+    },
+}
+
+CONTACTS = ["站内留言", "站内留言", "站内留言", "微信 yk-2024", "微信 shelf-66", "微信 rice-88", "电话 138****0000"]
+
+
+def build_seed_items(count: int = 60):
+    """生成示例物品：固定随机种子，卖家姓名、浏览量、上架日期随机但可复现。"""
+    rng = random.Random(20261227)
+    items = []
+    categories = list(CATEGORY_TEMPLATES.keys())
+    now = datetime.now(timezone.utc)
+    for i in range(count):
+        category = categories[i % len(categories)]
+        tpl = CATEGORY_TEMPLATES[category]
+        title = rng.choice(tpl["titles"])
+        desc = rng.choice(tpl["descs"])
+        low, high = tpl["price"]
+        original = rng.randint(low, high)
+        price = round(original * rng.uniform(0.3, 0.75))
+        owner = rng.choice(SURNAMES) + rng.choice(GIVEN_NAMES)
+        created_at = now - timedelta(days=rng.randint(0, 30), hours=rng.randint(0, 23))
+        items.append({
+            "title": title,
+            "description": desc,
+            "category": category,
+            "price": price,
+            "original_price": original,
+            "campus": rng.choice(CAMPUSES),
+            "condition": rng.choice(CONDITIONS),
+            "owner": owner,
+            "contact": rng.choice(CONTACTS),
+            "image": "",
+            "views": rng.randint(0, 280),
+            "status": "在售",
+            "created_at": created_at,
+        })
+    return items
+
+
+SEED_ITEMS = build_seed_items()
 
 
 def seed_data():

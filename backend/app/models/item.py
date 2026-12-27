@@ -19,7 +19,7 @@ class Item(Base):
     condition = Column(String(20), default="九成新")  # 成色：全新/九成新/八成新/有磨损
     owner = Column(String(30), nullable=False, index=True)
     contact = Column(String(50), default="")
-    image = Column(String(200), default="")
+    image = Column(Text, default="")
     views = Column(Integer, default=0)  # 浏览次数，作为热度依据
     status = Column(String(20), default="在售")  # 在售/已售出/下架
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
