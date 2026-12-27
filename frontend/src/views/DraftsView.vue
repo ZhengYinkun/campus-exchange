@@ -46,7 +46,6 @@ async function removeDraft(id: number) {
 
     <div v-else class="card-grid">
       <article v-for="item in store.draftItems" :key="item.id" class="item-card">
-        <img v-if="item.image" :src="item.image" class="card-thumb" alt="物品图片" />
         <div class="card-top">
           <span class="badge">{{ item.category || '未分类' }}</span>
           <div class="price-block">

@@ -54,7 +54,6 @@ async function removeItem(id: number) {
 
     <div v-else class="card-grid">
       <article v-for="item in store.myItems" :key="item.id" class="item-card">
-        <img v-if="item.image" :src="item.image" class="card-thumb" alt="物品图片" />
         <div class="card-top">
           <span class="badge">{{ item.category }}</span>
           <div class="price-block">
