@@ -27,16 +27,27 @@ app.include_router(messages.router)
 app.include_router(auth.router)
 
 
-SURNAMES = list("李王张刘陈杨黄赵周吴徐孙马朱胡郭何林罗高郑梁谢宋唐许韩冯邓曹彭曾肖田董潘袁蔡蒋余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃戴莫孔向汤")
-GIVEN_NAMES = [
-    "伟", "芳", "娜", "敏", "静", "丽", "强", "磊", "军", "洋", "勇", "艳", "杰",
-    "娟", "涛", "明", "超", "秀", "霞", "平", "刚", "桂华", "玉萍", "红", "娥",
-    "玲", "芬", "燕", "哲", "浩宇", "欣怡", "子轩", "雨涵", "梓涵", "浩然", "一诺",
-    "思远", "嘉懿", "晨曦", "雨晴", "梓萱", "宇航", "欣妍", "俊杰", "雨欣",
+NICKNAMES = [
+    "小橙子", "阿泽", "爱运动的猫", "会飞的鱼", "自习室常客", "奔跑的蜗牛",
+    "安静的晚风", "阳光少年", "橘子汽水", "月亮邮递员", "星星点灯", "咸鱼翻身",
+    "奶茶三分糖", "篮球爱好者", "羽毛球搭子", "番茄炒蛋", "土豆马铃薯", "面包超人",
+    "单车少年", "草莓熊", "快乐小狗", "打工人", "晚自习后", "桂花香", "南风知意",
+    "晴天小猪", "半糖去冰", "一只飞鸟", "山野清风", "隔壁桌同学", "追光者",
+    "懒人一枚", "熬夜冠军", "早起飞鸟", "林间小鹿", "周末宅家", "耳机分你一半",
+    "口袋妖怪", "快乐源泉", "白熊咖啡",
 ]
 
 CAMPUSES = ["东校区", "西校区", "北校区", "白云校区", "河源校区"]
 CONDITIONS = ["全新", "九成新", "八成新", "有磨损"]
+
+CATEGORY_IMAGES = {
+    "教材书籍": "seed/book.jpg",
+    "生活用品": "seed/lamp.jpg",
+    "数码电子": "seed/keyboard.jpg",
+    "运动户外": "seed/racket.jpg",
+    "交通工具": "seed/bike.jpg",
+}
+IMAGE_BASE = "/campus-exchange/"
 
 CATEGORY_TEMPLATES = {
     "教材书籍": {
@@ -118,7 +129,7 @@ CONTACTS = ["站内留言", "站内留言", "站内留言", "微信 yk-2024", "�
 
 
 def build_seed_items(count: int = 60):
-    """生成示例物品：固定随机种子，卖家姓名、浏览量、上架日期随机但可复现。"""
+    """生成示例物品：固定随机种子，卖家昵称、浏览量、上架日期随机但可复现。"""
     rng = random.Random(20261227)
     items = []
     categories = list(CATEGORY_TEMPLATES.keys())
@@ -131,7 +142,10 @@ def build_seed_items(count: int = 60):
         low, high = tpl["price"]
         original = rng.randint(low, high)
         price = round(original * rng.uniform(0.3, 0.75))
-        owner = rng.choice(SURNAMES) + rng.choice(GIVEN_NAMES)
+        owner = rng.choice(NICKNAMES)
+        image = ""
+        if rng.random() < 0.5 and category in CATEGORY_IMAGES:
+            image = IMAGE_BASE + CATEGORY_IMAGES[category]
         created_at = now - timedelta(days=rng.randint(0, 30), hours=rng.randint(0, 23))
         items.append({
             "title": title,
@@ -143,7 +157,7 @@ def build_seed_items(count: int = 60):
             "condition": rng.choice(CONDITIONS),
             "owner": owner,
             "contact": rng.choice(CONTACTS),
-            "image": "",
+            "image": image,
             "views": rng.randint(0, 280),
             "status": "在售",
             "created_at": created_at,
