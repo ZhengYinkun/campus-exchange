@@ -43,6 +43,7 @@ def list_items(
     campus: Optional[str] = Query(None, description="所在校区筛选"),
     owner: Optional[str] = Query(None, description="发布者昵称（我的发布）"),
     favorite: Optional[bool] = Query(None, description="只看当前用户已收藏"),
+    status: Optional[str] = Query(None, description="物品状态（在售/草稿）"),
     sort: str = Query("latest", description="排序方式"),
     min_price: Optional[float] = Query(None, ge=0),
     max_price: Optional[float] = Query(None, ge=0),
@@ -64,6 +65,16 @@ def list_items(
         query = query.filter(Item.campus == campus)
     if owner:
         query = query.filter(Item.owner == owner)
+    if status == "草稿":
+        # 草稿按登录用户隔离，仅返回本人保存的草稿。
+        if current is None:
+            return []
+        query = query.filter(Item.status == "草稿", Item.owner == current.username)
+    elif status:
+        query = query.filter(Item.status == status)
+    else:
+        # 普通列表默认不展示草稿。
+        query = query.filter(Item.status != "草稿")
     if favorite is not None and favorite:
         # 我的收藏按当前登录用户隔离；未登录时返回空列表。
         if current is None:

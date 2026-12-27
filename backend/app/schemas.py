@@ -5,12 +5,12 @@ from pydantic import BaseModel, Field
 
 
 class ItemIn(BaseModel):
-    title: str = Field(..., min_length=1, max_length=100)
+    title: str = Field("", max_length=100)
     description: str = Field("", max_length=1000)
-    category: str = Field(..., min_length=1, max_length=30)
-    price: float = Field(ge=0)
+    category: str = Field("", max_length=30)
+    price: float = Field(0, ge=0)
     original_price: float = Field(0, ge=0)
-    campus: str = Field(..., min_length=1, max_length=20)
+    campus: str = Field("", max_length=20)
     condition: str = Field("九成新")
     owner: str = Field("", max_length=30)
     contact: str = Field("", max_length=50)
