@@ -55,6 +55,23 @@ TITLE_IMAGE_MAP = [
     ("头盔", "seed/helmet.jpg"),
     ("羽毛球拍", "seed/racket.jpg"),
     ("通勤代步", "seed/bike.jpg"),
+    ("拖鞋", "seed/slipper.jpg"),
+    ("风扇", "seed/fan.jpg"),
+    ("收纳", "seed/shelf.jpg"),
+    ("洗衣液", "seed/laundry.jpg"),
+    ("晾衣架", "seed/hanger.jpg"),
+    ("数据线", "seed/charger.jpg"),
+    ("充电器", "seed/charger.jpg"),
+    ("硬盘", "seed/harddisk.jpg"),
+    ("护膝", "seed/knee.jpg"),
+    ("跳绳", "seed/rope.jpg"),
+    ("弹力带", "seed/band.jpg"),
+    ("背包", "seed/backpack.jpg"),
+    ("乒乓球", "seed/pingpong.jpg"),
+    ("运动鞋", "seed/shoe.jpg"),
+    ("后视镜", "seed/mirror.jpg"),
+    ("密码锁", "seed/lock.jpg"),
+    ("车锁", "seed/lock.jpg"),
 ]
 IMAGE_BASE = "/campus-exchange/"
 

@@ -149,29 +149,29 @@ body {
 .card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 18px;
+  gap: 14px;
 }
 
 .item-card {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 18px;
+  padding: 14px 16px;
   cursor: pointer;
   transition: box-shadow .15s, transform .15s;
 }
 
 .item-card:hover { box-shadow: 0 6px 18px rgba(31, 41, 55, .08); transform: translateY(-2px); }
 
-.card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .badge { background: #eef4ff; color: var(--primary); padding: 3px 10px; border-radius: 999px; font-size: 12px; }
 .price-block { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .price { font-weight: 700; color: #e0563b; }
 .original-price { color: var(--muted); font-size: 12px; }
 .campus-tag { color: var(--primary); }
-.card-title { margin: 6px 0; font-size: 16px; }
-.card-desc { color: var(--muted); font-size: 13px; min-height: 38px; }
-.card-footer { display: flex; justify-content: space-between; margin-top: 10px; color: var(--muted); font-size: 13px; }
+.card-title { margin: 4px 0 2px; font-size: 16px; }
+.card-desc { color: var(--muted); font-size: 13px; min-height: 30px; line-height: 1.5; }
+.card-footer { display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: 13px; }
 
 .hint { color: var(--muted); }
 .hint.error { color: #e0563b; }
@@ -206,7 +206,7 @@ body {
 .card-meta {
   display: flex;
   justify-content: space-between;
-  margin-top: 8px;
+  margin-top: 4px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -297,17 +297,17 @@ body {
 .item-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 20px;
+  gap: 2px;
+  padding: 14px 16px;
 }
 
-.card-title { line-height: 1.4; margin: 8px 0 4px; }
-.card-desc { line-height: 1.6; }
+.card-title { line-height: 1.4; margin: 4px 0 2px; }
+.card-desc { line-height: 1.5; }
 
 .card-footer { gap: 8px; flex-wrap: wrap; align-items: center; }
 .card-footer .owner { color: var(--text); }
 
-.card-actions { margin-top: 12px; display: flex; }
+.card-actions { margin-top: 8px; display: flex; }
 
 .fav-chip {
   border: 1px solid var(--border);
