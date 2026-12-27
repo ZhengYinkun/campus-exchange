@@ -1,10 +1,12 @@
-"""留言相关接口：按物品查看留言、发表留言。"""
+"""留言相关接口：按物品查看留言、发表留言、删除本人留言。"""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.deps import get_current_user
 from app.models.item import Item
 from app.models.message import Message
+from app.models.user import User
 from app.schemas import MessageIn, MessageOut
 
 router = APIRouter(prefix="/api/messages", tags=["messages"])
@@ -25,3 +27,19 @@ def add_message(item_id: int, payload: MessageIn, db: Session = Depends(get_db))
     db.commit()
     db.refresh(message)
     return message
+
+
+@router.delete("/{message_id}", status_code=204)
+def delete_message(
+    message_id: int,
+    db: Session = Depends(get_db),
+    current: User = Depends(get_current_user),
+):
+    message = db.get(Message, message_id)
+    if not message:
+        raise HTTPException(status_code=404, detail="留言不存在")
+    if message.sender not in (current.nickname, current.username):
+        raise HTTPException(status_code=403, detail="只能删除自己发布的留言")
+    db.delete(message)
+    db.commit()
+    return None

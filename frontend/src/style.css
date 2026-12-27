@@ -183,6 +183,17 @@ body {
 
 .message { border-bottom: 1px solid var(--border); padding: 10px 0; }
 .message p { margin: 4px 0 0; }
+.message-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.msg-del {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.msg-del:hover { color: #dc2626; background: #fef2f2; }
 .message-form { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
 
 .form { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }

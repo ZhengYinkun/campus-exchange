@@ -42,6 +42,16 @@ async function sendMessage() {
   messages.value = await api.listMessages(itemId.value)
 }
 
+function isOwnMessage(m: Message) {
+  return auth.isLogin && (m.sender === auth.nickname || m.sender === auth.username)
+}
+
+async function removeMessage(m: Message) {
+  if (!confirm('确定删除这条留言吗？')) return
+  await api.deleteMessage(m.id)
+  messages.value = await api.listMessages(itemId.value)
+}
+
 async function favorite() {
   if (!item.value) return
   const updated = await store.toggleFavorite(item.value.id)
@@ -103,7 +113,10 @@ onUnmounted(() => {
       <section class="messages">
         <h2>留言咨询（{{ messages.length }}）</h2>
         <div v-for="m in messages" :key="m.id" class="message">
-          <strong>{{ m.sender }}</strong>
+          <div class="message-head">
+            <strong>{{ m.sender }}</strong>
+            <button v-if="isOwnMessage(m)" class="msg-del" @click="removeMessage(m)">删除</button>
+          </div>
           <p>{{ m.content }}</p>
         </div>
 

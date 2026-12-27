@@ -15,6 +15,7 @@ vi.mock('../api', async () => {
       listMessages: vi.fn(),
       toggleFavorite: vi.fn(),
       addMessage: vi.fn(),
+      deleteMessage: vi.fn(),
     },
   }
 })
@@ -98,6 +99,28 @@ describe('详情页视图', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain('高数教材'))
     await wrapper.findAll('.btn')[0].trigger('click')
     expect(api.toggleFavorite).toHaveBeenCalledWith(1)
+  })
+
+  it('本人留言显示删除入口并可删除', async () => {
+    vi.mocked(api.getItem).mockResolvedValue(item)
+    vi.mocked(api.listMessages)
+      .mockResolvedValueOnce([
+        { id: 1, item_id: 1, sender: '丙', content: '我的留言', created_at: '' },
+        { id: 2, item_id: 1, sender: '乙', content: '他人留言', created_at: '' },
+      ])
+      .mockResolvedValueOnce([])
+    vi.mocked(api.deleteMessage).mockResolvedValue(undefined)
+    vi.stubGlobal('confirm', vi.fn(() => true))
+    const router = makeRouter()
+    router.push('/item/1')
+    await router.isReady()
+    const wrapper = mount(DetailView, { global: { plugins: [router] } })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('我的留言'))
+    const delButtons = wrapper.findAll('.msg-del')
+    expect(delButtons).toHaveLength(1)
+    await delButtons[0].trigger('click')
+    expect(api.deleteMessage).toHaveBeenCalledWith(1)
+    await vi.waitFor(() => expect(api.listMessages).toHaveBeenCalledTimes(2))
   })
 
   it('点击物品图片弹出大图预览并可关闭', async () => {

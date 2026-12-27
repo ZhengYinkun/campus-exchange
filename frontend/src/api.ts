@@ -82,6 +82,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ sender, content }),
     }),
+  deleteMessage: (messageId: number) =>
+    request<void>(`/messages/${messageId}`, { method: 'DELETE' }),
   account: (username: string, password: string) =>
     request<{ username: string; nickname: string; token: string }>('/auth/account', {
       method: 'POST',
