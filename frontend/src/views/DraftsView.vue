@@ -23,6 +23,10 @@ function editDraft(id: number) {
   router.push(`/publish?id=${id}`)
 }
 
+function goPublish() {
+  router.push('/publish')
+}
+
 async function removeDraft(id: number) {
   if (!confirm('确定删除这篇草稿吗？')) return
   removing.value = id
@@ -38,11 +42,16 @@ async function removeDraft(id: number) {
 </script>
 
 <template>
-  <section class="publish">
+  <section class="hero">
     <h1>我的草稿</h1>
+    <p>未发布的草稿保存在这里，可继续编辑后再上架。</p>
     <p v-if="store.loading" class="hint">加载中…</p>
     <p v-else-if="store.error" class="hint error">{{ store.error }}</p>
-    <p v-else-if="store.draftItems.length === 0" class="hint">还没有保存的草稿，去发布页面写一件吧。</p>
+    <button v-else-if="store.draftItems.length === 0" class="empty-card" @click="goPublish">
+      <span class="empty-title">还没有草稿</span>
+      <span class="empty-desc">去发布页面写一件，保存为草稿稍后再上架</span>
+      <span class="empty-btn">去发布</span>
+    </button>
 
     <div v-else class="card-grid">
       <article v-for="item in store.draftItems" :key="item.id" class="item-card">

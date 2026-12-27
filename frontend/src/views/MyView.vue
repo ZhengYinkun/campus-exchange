@@ -42,8 +42,9 @@ async function removeItem(id: number) {
 </script>
 
 <template>
-  <section class="publish">
+  <section class="hero">
     <h1>我的发布</h1>
+    <p>我发布的物品集中在这里，可继续编辑或下架。</p>
     <p v-if="store.loading" class="hint">加载中…</p>
     <p v-else-if="store.error" class="hint error">{{ store.error }}</p>
     <button v-else-if="store.myItems.length === 0" class="empty-card" @click="goPublish">

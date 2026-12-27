@@ -103,8 +103,8 @@ function openDetail(id: number) {
   router.push(`/item/${id}`)
 }
 
-function goPublish() {
-  router.push('/publish')
+function goHome() {
+  router.push('/')
 }
 </script>
 
@@ -159,10 +159,10 @@ function goPublish() {
 
   <p v-if="store.loading" class="hint">加载中…</p>
   <p v-else-if="store.error" class="hint error">{{ store.error }}</p>
-  <button v-else-if="store.filteredFavorites.length === 0" class="empty-card" @click="goPublish">
+  <button v-else-if="store.filteredFavorites.length === 0" class="empty-card" @click="goHome">
     <span class="empty-title">还没有收藏的物品</span>
     <span class="empty-desc">去逛逛首页，挑一件喜欢的物品收藏起来</span>
-    <span class="empty-btn">去发布</span>
+    <span class="empty-btn">去逛逛</span>
   </button>
 
   <div v-else ref="gridEl" class="card-grid">

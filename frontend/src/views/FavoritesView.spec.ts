@@ -31,6 +31,7 @@ function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/favorites', component: FavoritesView },
+      { path: '/', component: { template: '<div/>' } },
       { path: '/login', component: { template: '<div/>' } },
       { path: '/publish', component: { template: '<div/>' } },
       { path: '/item/:id', component: { template: '<div/>' } },
@@ -74,7 +75,7 @@ describe('我的收藏视图', () => {
     expect(api.listItems).toHaveBeenCalledWith(expect.objectContaining({ favorite: true }))
   })
 
-  it('收藏为空时显示空状态并可跳转发布页', async () => {
+  it('收藏为空时显示空状态并可跳转首页', async () => {
     vi.mocked(api.listItems).mockResolvedValue([])
     const router = makeRouter()
     router.push('/favorites')
@@ -82,6 +83,6 @@ describe('我的收藏视图', () => {
     await router.isReady()
     await vi.waitFor(() => expect(wrapper.text()).toContain('还没有收藏的物品'))
     await wrapper.find('.empty-card').trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/publish'))
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/'))
   })
 })
