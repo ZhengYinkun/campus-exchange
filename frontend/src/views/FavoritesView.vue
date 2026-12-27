@@ -102,6 +102,10 @@ function formatDate(iso: string) {
 function openDetail(id: number) {
   router.push(`/item/${id}`)
 }
+
+function goPublish() {
+  router.push('/publish')
+}
 </script>
 
 <template>
@@ -155,7 +159,11 @@ function openDetail(id: number) {
 
   <p v-if="store.loading" class="hint">加载中…</p>
   <p v-else-if="store.error" class="hint error">{{ store.error }}</p>
-  <p v-else-if="store.filteredFavorites.length === 0" class="hint">暂无收藏的物品。</p>
+  <button v-else-if="store.filteredFavorites.length === 0" class="empty-card" @click="goPublish">
+    <span class="empty-title">还没有收藏的物品</span>
+    <span class="empty-desc">去逛逛首页，挑一件喜欢的物品收藏起来</span>
+    <span class="empty-btn">去发布</span>
+  </button>
 
   <div v-else ref="gridEl" class="card-grid">
     <article v-for="item in pagedItems" :key="item.id" class="item-card" @click="openDetail(item.id)">

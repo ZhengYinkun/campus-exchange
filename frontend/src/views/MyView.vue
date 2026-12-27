@@ -23,6 +23,10 @@ function editItem(id: number) {
   router.push(`/publish?id=${id}`)
 }
 
+function goPublish() {
+  router.push('/publish')
+}
+
 async function removeItem(id: number) {
   if (!confirm('确定删除这件物品吗？')) return
   removing.value = id
@@ -42,7 +46,11 @@ async function removeItem(id: number) {
     <h1>我的发布</h1>
     <p v-if="store.loading" class="hint">加载中…</p>
     <p v-else-if="store.error" class="hint error">{{ store.error }}</p>
-    <p v-else-if="store.myItems.length === 0" class="hint">你还没有发布物品，去首页发布一件吧。</p>
+    <button v-else-if="store.myItems.length === 0" class="empty-card" @click="goPublish">
+      <span class="empty-title">还没有发布物品</span>
+      <span class="empty-desc">去发布页面上架一件闲置物品吧</span>
+      <span class="empty-btn">去发布</span>
+    </button>
 
     <div v-else class="card-grid">
       <article v-for="item in store.myItems" :key="item.id" class="item-card">

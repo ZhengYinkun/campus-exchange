@@ -177,7 +177,7 @@ async function saveDraft() {
       <p v-if="error" class="hint error">{{ error }}</p>
 
       <form class="form" @submit.prevent="submit">
-        <label>物品标题 <span class="required">*</span>
+        <label><span class="label-text">物品标题 <span class="required">*</span></span>
           <input v-model="form.title" class="search-input" maxlength="100" />
         </label>
         <label>分类
@@ -185,10 +185,10 @@ async function saveDraft() {
             <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
           </select>
         </label>
-        <label>二手价（元） <span class="required">*</span>
+        <label><span class="label-text">二手价（元） <span class="required">*</span></span>
           <input v-model.number="form.price" type="number" min="0" step="1" class="search-input" />
         </label>
-        <label>原价（元，可不填）
+        <label>原价（元）
           <input v-model.number="form.original_price" type="number" min="0" step="1" class="search-input" />
         </label>
         <label>所在校区
@@ -201,17 +201,17 @@ async function saveDraft() {
             <option v-for="c in conditions" :key="c" :value="c">{{ c }}</option>
           </select>
         </label>
-        <label>联系方式 <span class="required">*</span>
+        <label><span class="label-text">联系方式 <span class="required">*</span></span>
           <input v-model="form.contact" class="search-input" maxlength="50" />
         </label>
-        <label>物品图片（可不填，仅支持图片格式）
+        <label>物品图片（仅支持图片格式）
           <input type="file" accept="image/*" class="file-input" @change="onPickImage" />
         </label>
         <div v-if="form.image" class="img-preview-wrap">
           <img :src="form.image" class="img-preview" alt="物品图片" />
           <button type="button" class="btn" @click="clearImage">移除图片</button>
         </div>
-        <label>物品描述 <span class="required">*</span>
+        <label><span class="label-text">物品描述 <span class="required">*</span></span>
           <textarea v-model="form.description" rows="4" class="search-input" maxlength="1000"></textarea>
         </label>
         <div class="form-actions">

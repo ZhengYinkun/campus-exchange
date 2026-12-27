@@ -61,4 +61,14 @@ describe('我的发布视图', () => {
     await wrapper.findAll('.my-actions .btn')[1].trigger('click')
     await vi.waitFor(() => expect(api.deleteItem).toHaveBeenCalledWith(1))
   })
+
+  it('无发布时显示空状态并跳转发布页', async () => {
+    vi.mocked(api.listItems).mockResolvedValue([])
+    const router = makeRouter()
+    const wrapper = mount(MyView, { global: { plugins: [router] } })
+    await router.isReady()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('还没有发布物品'))
+    await wrapper.find('.empty-card').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/publish'))
+  })
 })
