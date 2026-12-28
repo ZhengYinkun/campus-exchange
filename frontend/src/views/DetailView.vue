@@ -62,6 +62,10 @@ function goLogin() {
   router.push(`/login?redirect=/item/${itemId.value}`)
 }
 
+function goUser(owner: string) {
+  router.push(`/user/${encodeURIComponent(owner)}`)
+}
+
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   try {
@@ -100,7 +104,7 @@ onUnmounted(() => {
         <div class="meta">
           <span>校区：{{ item.campus }}</span>
           <span>成色：{{ item.condition }}</span>
-          <span>卖家：{{ item.owner }}</span>
+          <span>卖家：<button class="owner-link" @click="goUser(item.owner)">{{ item.owner }}</button></span>
           <span>联系方式：{{ item.contact }}</span>
           <span>浏览：{{ item.views }} 次</span>
           <span>发布时间：{{ formatDate(item.created_at) }}</span>

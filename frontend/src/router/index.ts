@@ -7,6 +7,7 @@ import MyView from '../views/MyView.vue'
 import FavoritesView from '../views/FavoritesView.vue'
 import DraftsView from '../views/DraftsView.vue'
 import ProfileView from '../views/ProfileView.vue'
+import UserView from '../views/UserView.vue'
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -19,6 +20,7 @@ const router = createRouter({
     { path: '/favorites', name: 'favorites', component: FavoritesView },
     { path: '/drafts', name: 'drafts', component: DraftsView },
     { path: '/profile', name: 'profile', component: ProfileView },
+    { path: '/user/:owner', name: 'user', component: UserView },
   ],
 })
 

@@ -129,6 +129,10 @@ function formatDate(iso: string) {
 function openDetail(id: number) {
   router.push(`/item/${id}`)
 }
+
+function goUser(owner: string) {
+  router.push(`/user/${encodeURIComponent(owner)}`)
+}
 </script>
 
 <template>
@@ -205,7 +209,7 @@ function openDetail(id: number) {
       <h3 class="card-title">{{ item.title }}</h3>
       <p class="card-desc">{{ item.description }}</p>
       <div class="card-footer">
-        <span class="owner">{{ item.owner }}</span>
+        <span class="owner"><button class="owner-link" @click.stop="goUser(item.owner)">{{ item.owner }}</button></span>
         <span class="campus-tag">{{ item.campus }}</span>
         <span class="condition">{{ item.condition }}</span>
       </div>

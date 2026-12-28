@@ -318,6 +318,18 @@ body {
 .card-footer { gap: 8px; flex-wrap: wrap; align-items: center; }
 .card-footer .owner { color: var(--text); }
 
+.owner-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.owner-link:hover { color: var(--primary); }
+
 .card-actions { margin-top: 8px; display: flex; }
 
 .fav-chip {
