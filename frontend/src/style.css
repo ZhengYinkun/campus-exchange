@@ -175,6 +175,7 @@ body {
 
 .hint { color: var(--muted); }
 .hint.error { color: #e0563b; }
+.campus-hint { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
 
 .detail { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; }
 .detail-main, .messages { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }

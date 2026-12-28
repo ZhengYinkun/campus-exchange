@@ -33,6 +33,7 @@ const form = reactive<ItemPayload>({
 })
 const submitted = ref(false)
 const error = ref('')
+const lastCampus = ref('')
 
 function isValidPrice(value: unknown): boolean {
   if (value === '' || value === null || value === undefined) return false
@@ -108,6 +109,17 @@ onMounted(async () => {
     } catch (e) {
       error.value = e instanceof Error ? e.message : '加载失败'
     }
+    return
+  }
+  // 新建时带出本人上次发布的校区作为默认，提示同一卖家物品在同一校区。
+  try {
+    const mine = await api.listItems({ owner: auth.username })
+    if (mine.length > 0) {
+      form.campus = mine[0].campus
+      lastCampus.value = mine[0].campus
+    }
+  } catch {
+    // 拉取本人记录失败时沿用默认校区，不阻塞发布表单。
   }
 })
 
@@ -195,6 +207,7 @@ async function saveDraft() {
           <select v-model="form.campus" class="category-select">
             <option v-for="c in CAMPUSES" :key="c" :value="c">{{ c }}</option>
           </select>
+          <span v-if="lastCampus" class="campus-hint">已沿用你上次发布的 {{ lastCampus }}</span>
         </label>
         <label>成色
           <select v-model="form.condition" class="category-select">

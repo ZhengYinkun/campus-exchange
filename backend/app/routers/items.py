@@ -138,6 +138,15 @@ def create_item(
 ):
     data = payload.model_dump()
     data["owner"] = current.username
+    # 同一卖家之前发布过物品时，新物品沿用其已有校区，保证同卖家物品在同一校区。
+    prev = (
+        db.query(Item)
+        .filter(Item.owner == current.username)
+        .order_by(Item.created_at.desc())
+        .first()
+    )
+    if prev is not None:
+        data["campus"] = prev.campus
     item = Item(**data)
     db.add(item)
     db.commit()
@@ -157,8 +166,18 @@ def update_item(
         raise HTTPException(status_code=404, detail="物品不存在")
     if item.owner != current.username:
         raise HTTPException(status_code=403, detail="只能修改自己发布的物品")
+    # 该卖家已有其他物品时，校区与已有校区保持一致，避免同卖家跨校区。
+    other = (
+        db.query(Item)
+        .filter(Item.owner == current.username, Item.id != item_id)
+        .first()
+    )
+    campus = other.campus if other is not None else payload.campus
     for field, value in payload.model_dump().items():
-        setattr(item, field, value)
+        if field == "campus":
+            setattr(item, field, campus)
+        else:
+            setattr(item, field, value)
     db.commit()
     db.refresh(item)
     return item

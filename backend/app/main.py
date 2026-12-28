@@ -172,6 +172,8 @@ def build_seed_items(count: int = 60):
     rng = random.Random(20261227)
     items = []
     categories = list(CATEGORY_TEMPLATES.keys())
+    # 每个卖家固定归属一个校区，保证同一卖家发布的物品都在同一校区。
+    owner_campus = {name: rng.choice(CAMPUSES) for name in NICKNAMES}
     now = datetime.now(timezone.utc)
     for i in range(count):
         category = categories[i % len(categories)]
@@ -197,7 +199,7 @@ def build_seed_items(count: int = 60):
             "category": category,
             "price": price,
             "original_price": original,
-            "campus": rng.choice(CAMPUSES),
+            "campus": owner_campus[owner],
             "condition": rng.choice(CONDITIONS),
             "owner": owner,
             "contact": rng.choice(CONTACTS),

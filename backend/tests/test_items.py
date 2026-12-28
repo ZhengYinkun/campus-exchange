@@ -105,6 +105,27 @@ def test_update_own_item(client):
     assert resp.json()["title"] == "改名后的物品"
 
 
+def test_create_reuses_owner_campus(client):
+    token = _login(client, "campus_user", "pass123")
+    first = client.post("/api/items", json=_payload(campus="东校区"), headers=_headers(token)).json()
+    second = client.post("/api/items", json=_payload(campus="西校区"), headers=_headers(token)).json()
+    assert first["campus"] == "东校区"
+    assert second["campus"] == "东校区"
+
+
+def test_update_keeps_owner_campus(client):
+    token = _login(client, "campus_user2", "pass123")
+    first = client.post("/api/items", json=_payload(campus="北校区"), headers=_headers(token)).json()
+    client.post("/api/items", json=_payload(title="第二件"), headers=_headers(token))
+    resp = client.put(
+        f"/api/items/{first['id']}",
+        json=_payload(campus="白云校区"),
+        headers=_headers(token),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["campus"] == "北校区"
+
+
 def test_update_other_item_forbidden(client):
     owner = _login(client, "owner_a", "pass123")
     other = _login(client, "owner_b", "pass123")

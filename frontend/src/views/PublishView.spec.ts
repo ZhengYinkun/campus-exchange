@@ -9,7 +9,12 @@ vi.mock('../api', async () => {
   const actual = await vi.importActual<typeof import('../api')>('../api')
   return {
     ...actual,
-    api: { ...actual.api, createItem: vi.fn(), updateItem: vi.fn() },
+    api: {
+      ...actual.api,
+      createItem: vi.fn(),
+      updateItem: vi.fn(),
+      listItems: vi.fn().mockResolvedValue([]),
+    },
   }
 })
 
@@ -138,5 +143,22 @@ describe('发布页视图', () => {
     Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
     await input.trigger('change')
     expect(wrapper.text()).toContain('图片格式')
+  })
+
+  it('新建时带出本人上次发布的校区并提示', async () => {
+    vi.mocked(api.listItems).mockResolvedValue([
+      {
+        id: 3, title: '旧物', description: '备用', category: '生活用品', price: 12,
+        original_price: 20, campus: '西校区', condition: '九成新', owner: '丙', contact: '留言',
+        image: '', favorite: false, views: 5, message_count: 0, status: '在售', created_at: '2026-12-24T00:00:00Z',
+      },
+    ])
+    const router = makeRouter()
+    const wrapper = mount(PublishView, { global: { plugins: [router] } })
+    await router.isReady()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('已沿用你上次发布的 西校区'))
+    const selects = wrapper.findAll('select')
+    const campusSelect = selects[1].element as HTMLSelectElement
+    expect(campusSelect.value).toBe('西校区')
   })
 })
