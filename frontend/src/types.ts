@@ -15,6 +15,9 @@ export const SORT_OPTIONS = [
   { value: 'price_custom', label: '价格自定义' },
 ] as const
 
+/** 可选分类列表。 */
+export const CATEGORIES = ['教材书籍', '生活用品', '数码电子', '运动户外', '交通工具'] as const
+
 export interface Item {
   id: number
   title: string
@@ -27,6 +30,7 @@ export interface Item {
   owner: string
   contact: string
   image: string
+  images: string[]
   favorite: boolean
   views: number
   message_count: number
@@ -42,9 +46,87 @@ export function formatPrice(n: number): string {
 export interface Message {
   id: number
   item_id: number
+  item_title?: string
   sender: string
   content: string
+  reply_to?: number | null
+  reply_sender?: string | null
+  reply_content?: string | null
+  mine?: boolean
   created_at: string
+}
+
+/** 举报工单。 */
+export interface Report {
+  id: number
+  item_id: number
+  item_title: string
+  reporter: string
+  reason: string
+  detail: string
+  status: string
+  created_at: string
+}
+
+/** 后台审计记录。 */
+export interface AuditLog {
+  id: number
+  actor: string
+  action: string
+  target_type: string
+  target_id: number
+  detail: string
+  created_at: string
+}
+
+/** 首页看板全量统计。 */
+export interface HomeStats {
+  total: number
+  campus_counts: Record<string, number>
+}
+
+/** 他人公开主页信息（含隐私开关与模块计数）。 */
+export interface PublicProfile {
+  username: string
+  nickname: string
+  show_favorites: boolean
+  show_messages: boolean
+  on_sale: number
+  favorites_count: number
+  messages_count: number
+}
+
+/** 后台站点统计概览。 */export interface Statistics {
+  overview: {
+    items_total: number
+    on_sale: number
+    favorites_total: number
+    messages_total: number
+    users_total: number
+  }
+  category_distribution: { category: string; count: number }[]
+  campus_distribution: { campus: string; count: number }[]
+  daily_published: { day: string; count: number }[]
+  top_items: {
+    id: number
+    title: string
+    category: string
+    price: number
+    campus: string
+    owner: string
+    views: number
+  }[]
+}
+
+/** 后台用户一览。 */
+export interface AdminUser {
+  id: number
+  username: string
+  nickname: string
+  role: string
+  status: string
+  items_count: number
+  views: number
 }
 
 export interface ItemPayload {
@@ -58,5 +140,6 @@ export interface ItemPayload {
   owner?: string
   contact: string
   image: string
+  images: string[]
   status: string
 }

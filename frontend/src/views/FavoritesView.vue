@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useItemStore } from '../store/items'
 import { useAuthStore } from '../store/auth'
 import { CAMPUSES, SORT_OPTIONS, formatPrice } from '../types'
+import { toast } from '../toast'
 
 const store = useItemStore()
 const auth = useAuthStore()
@@ -67,6 +68,18 @@ watch(totalPages, (tp) => {
   if (page.value > tp) page.value = tp
 })
 
+let searchTimer: number | undefined
+watch(
+  () => store.keyword,
+  () => {
+    window.clearTimeout(searchTimer)
+    searchTimer = window.setTimeout(() => {
+      page.value = 1
+      store.fetchFavorites()
+    }, 300)
+  },
+)
+
 onMounted(() => {
   if (!auth.isLogin) {
     router.push('/login?redirect=/favorites')
@@ -77,6 +90,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   ro?.disconnect()
+  window.clearTimeout(searchTimer)
 })
 
 function search() {
@@ -91,8 +105,12 @@ function onSortChange() {
   page.value = 1
 }
 
-function onToggleFav(item: { id: number }) {
-  store.toggleFavorite(item.id)
+async function onToggleFav(item: { id: number }) {
+  try {
+    await store.toggleFavorite(item.id)
+  } catch (e) {
+    toast(e instanceof Error ? e.message : '操作失败，请稍后再试')
+  }
 }
 
 function formatDate(iso: string) {
@@ -170,7 +188,13 @@ function goHome() {
   </button>
 
   <div v-else ref="gridEl" class="card-grid">
-    <article v-for="item in pagedItems" :key="item.id" class="item-card" @click="openDetail(item.id)">
+    <article
+      v-for="item in pagedItems"
+      :key="item.id"
+      class="item-card"
+      :class="{ 'card-off': item.status !== '在售' }"
+      @click="openDetail(item.id)"
+    >
       <div class="card-top">
         <span class="badge">{{ item.category }}</span>
         <div class="price-block">
@@ -190,6 +214,7 @@ function goHome() {
         <span>{{ formatDate(item.created_at) }}</span>
       </div>
       <div class="card-actions">
+        <span v-if="item.status !== '在售'" class="off-tag">{{ item.status }}</span>
         <button class="fav-chip fav-chip-on" @click.stop="onToggleFav(item)">★ 已收藏</button>
       </div>
     </article>

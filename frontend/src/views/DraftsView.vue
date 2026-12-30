@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/auth'
 import { useItemStore } from '../store/items'
 import { api } from '../api'
 import { formatPrice } from '../types'
+import { toast } from '../toast'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -34,7 +35,7 @@ async function removeDraft(id: number) {
     await api.deleteItem(id)
     store.removeLocalItem(id)
   } catch (e) {
-    alert(e instanceof Error ? e.message : '删除失败')
+    toast(e instanceof Error ? e.message : '删除失败')
   } finally {
     removing.value = null
   }

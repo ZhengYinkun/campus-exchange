@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useAuthStore } from './store/auth'
 import { useItemStore } from './store/items'
+import ErrorBoundary from './components/ErrorBoundary.vue'
 
 const auth = useAuthStore()
 const items = useItemStore()
@@ -10,13 +11,18 @@ const router = useRouter()
 const menuOpen = ref(false)
 const navOpen = ref(false)
 
+function onUnauthorized() {
+  auth.clearLocal()
+}
+
 onMounted(() => {
-  auth.restore()
   document.addEventListener('click', closeAll)
+  window.addEventListener('ce:unauthorized', onUnauthorized)
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', closeAll)
+  window.removeEventListener('ce:unauthorized', onUnauthorized)
 })
 
 function goHome() {
@@ -74,13 +80,16 @@ async function logout() {
         <template v-if="!auth.isLogin">
           <RouterLink to="/login" class="nav-login" @click="closeNav">登录</RouterLink>
         </template>
-        <div v-else class="nav-user-box">
+          <div v-else class="nav-user-box">
           <button class="nav-user" @click.stop="toggleMenu">
             {{ auth.nickname || auth.username }}
             <span class="caret">▾</span>
           </button>
           <div v-if="menuOpen" class="user-menu" @click.stop>
+            <RouterLink to="/history" @click="closeMenu">最近浏览</RouterLink>
+            <RouterLink to="/inbox" @click="closeMenu">留言箱</RouterLink>
             <RouterLink to="/profile" @click="closeMenu">修改资料</RouterLink>
+            <RouterLink v-if="auth.isAdmin" to="/admin" @click="closeMenu">后台管理</RouterLink>
             <button class="menu-link" @click="logout">退出登录</button>
           </div>
         </div>
@@ -88,7 +97,9 @@ async function logout() {
     </div>
   </header>
   <main class="container">
-    <RouterView />
+    <ErrorBoundary>
+      <RouterView />
+    </ErrorBoundary>
   </main>
   <footer class="site-footer">广东技术师范大学</footer>
 </template>

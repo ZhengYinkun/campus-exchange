@@ -40,6 +40,10 @@ function fillRequired(wrapper: any) {
   ])
 }
 
+function setCover(wrapper: any) {
+  ;(wrapper.vm as any).form.image = 'data:image/jpeg;base64,abc'
+}
+
 describe('发布页视图', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -105,8 +109,19 @@ describe('发布页视图', () => {
     const wrapper = mount(PublishView, { global: { plugins: [router] } })
     await router.isReady()
     await fillRequired(wrapper)
+    setCover(wrapper)
     await wrapper.find('form').trigger('submit.prevent')
     await vi.waitFor(() => expect(api.createItem).toHaveBeenCalled())
+  })
+
+  it('未上传封面图时拦截发布并提示', async () => {
+    const router = makeRouter()
+    const wrapper = mount(PublishView, { global: { plugins: [router] } })
+    await router.isReady()
+    await fillRequired(wrapper)
+    await wrapper.find('form').trigger('submit.prevent')
+    expect(wrapper.text()).toContain('请上传封面图')
+    expect(api.createItem).not.toHaveBeenCalled()
   })
 
   it('创建接口失败时显示错误信息', async () => {
@@ -115,6 +130,7 @@ describe('发布页视图', () => {
     const wrapper = mount(PublishView, { global: { plugins: [router] } })
     await router.isReady()
     await fillRequired(wrapper)
+    setCover(wrapper)
     await wrapper.find('form').trigger('submit.prevent')
     await vi.waitFor(() => expect(wrapper.text()).toContain('发布失败'))
   })

@@ -21,6 +21,10 @@ async function submit() {
     error.value = '请填写密码'
     return
   }
+  if (form.password.length < 6) {
+    error.value = '密码至少 6 位'
+    return
+  }
   submitting.value = true
   try {
     await auth.login(form.username.trim(), form.password)
@@ -39,6 +43,7 @@ async function submit() {
     <div class="login-card">
       <h1>登录 / 注册</h1>
       <p class="hint">首次填写的用户名会自动注册，已注册账号直接校验密码登录。</p>
+      <p class="hint">示范账号：demo，密码 demo12345</p>
       <p v-if="error" class="hint error">{{ error }}</p>
 
       <form class="form" @submit.prevent="submit">

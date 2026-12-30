@@ -51,10 +51,10 @@ describe('api 封装', () => {
       status: 201,
       json: () => Promise.resolve({ id: 1, item_id: 3, sender: '甲', content: '在吗', created_at: '' }),
     } as Response)
-    const msg = await api.addMessage(3, '甲', '在吗')
+    const msg = await api.addMessage(3, '在吗')
     const [, init] = vi.mocked(fetch).mock.calls[0]
     expect((init as RequestInit).method).toBe('POST')
-    expect(JSON.parse((init as RequestInit).body as string)).toEqual({ sender: '甲', content: '在吗' })
+    expect(JSON.parse((init as RequestInit).body as string)).toEqual({ content: '在吗', reply_to: null })
     expect(msg.content).toBe('在吗')
   })
 
@@ -65,5 +65,23 @@ describe('api 封装', () => {
       text: () => Promise.resolve('not found'),
     } as Response)
     await expect(api.getItem(999)).rejects.toThrow(/404/)
+  })
+
+  it('401 时清除本地会话、派发事件并跳转登录', async () => {
+    localStorage.setItem('ce_token', 'tok-123')
+    localStorage.setItem('ce_user', '丙')
+    window.location.hash = '#/item/1'
+    let eventFired = false
+    window.addEventListener('ce:unauthorized', () => { eventFired = true })
+    vi.mocked(fetch).mockResolvedValue({
+      ok: false,
+      status: 401,
+      text: () => Promise.resolve('unauthorized'),
+    } as Response)
+    await expect(api.getItem(1)).rejects.toThrow(/401/)
+    expect(localStorage.getItem('ce_token')).toBeNull()
+    expect(localStorage.getItem('ce_user')).toBeNull()
+    expect(eventFired).toBe(true)
+    expect(window.location.hash).toContain('/login?redirect=')
   })
 })

@@ -3,8 +3,20 @@ import { onMounted, onUnmounted, computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useItemStore } from '../store/items'
 import { useAuthStore } from '../store/auth'
+import { api } from '../api'
 import ReactStatsWidget from '../widget/ReactStatsWidget.vue'
 import { CAMPUSES, SORT_OPTIONS, formatPrice } from '../types'
+import { toast } from '../toast'
+
+const HISTORY_KEY = 'ce_history'
+
+function readHistory(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]')
+  } catch {
+    return []
+  }
+}
 
 const store = useItemStore()
 const auth = useAuthStore()
@@ -76,17 +88,81 @@ watch(
   },
 )
 
+let searchTimer: number | undefined
+watch(
+  () => store.keyword,
+  () => {
+    window.clearTimeout(searchTimer)
+    searchTimer = window.setTimeout(() => {
+      page.value = 1
+      store.fetchItems()
+    }, 300)
+  },
+)
+
+const hotWords = ref<string[]>([])
+const history = ref<string[]>(readHistory())
+
+async function loadHot() {
+  try {
+    hotWords.value = await api.hotKeywords()
+  } catch {
+    hotWords.value = []
+  }
+}
+
+function saveHistory(kw: string) {
+  const next = [kw, ...history.value.filter((w) => w !== kw)].slice(0, 8)
+  history.value = next
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
+}
+
+function pickWord(w: string) {
+  store.setKeyword(w)
+  page.value = 1
+  saveHistory(w)
+  store.fetchItems()
+}
+
+function segments(text: string) {
+  const kw = store.keyword.trim()
+  if (!kw) return [{ text, hit: false }]
+  const out: { text: string; hit: boolean }[] = []
+  let rest = text
+  while (rest) {
+    const idx = rest.indexOf(kw)
+    if (idx < 0) {
+      out.push({ text: rest, hit: false })
+      break
+    }
+    if (idx) out.push({ text: rest.slice(0, idx), hit: false })
+    out.push({ text: rest.slice(idx, idx + kw.length), hit: true })
+    rest = rest.slice(idx + kw.length)
+  }
+  return out
+}
+
 onMounted(() => {
   store.fetchItems()
+  store.fetchHomeStats()
+  loadHot()
   if (auth.isLogin) store.fetchFavorites()
 })
 
 onUnmounted(() => {
   ro?.disconnect()
+  window.clearTimeout(searchTimer)
 })
+
+function applyFilter() {
+  page.value = 1
+  store.fetchItems()
+}
 
 function search() {
   page.value = 1
+  if (store.keyword.trim()) saveHistory(store.keyword.trim())
+  applyFilter()
 }
 
 function onTotal() {
@@ -94,8 +170,13 @@ function onTotal() {
 }
 
 function onCampus(campus: string) {
-  store.resetFilters()
+  store.setKeyword('')
+  store.setCategory('')
+  store.setSort('latest')
+  store.setPriceRange('', '')
   store.setCampus(campus)
+  page.value = 1
+  store.fetchItems()
 }
 
 function onFavorite() {
@@ -114,17 +195,23 @@ function onSortChange() {
   page.value = 1
 }
 
-function onToggleFav(item: { id: number; favorite: boolean }) {
+async function onToggleFav(item: { id: number; favorite: boolean }) {
   if (!auth.isLogin) {
     router.push('/login?redirect=/')
     return
   }
-  store.toggleFavorite(item.id)
+  try {
+    await store.toggleFavorite(item.id)
+  } catch (e) {
+    toast(e instanceof Error ? e.message : '操作失败，请稍后再试')
+  }
 }
 
 function formatDate(iso: string) {
   return iso ? iso.slice(0, 10) : ''
 }
+
+const skeletonCount = computed(() => ROWS * columns.value)
 
 function openDetail(id: number) {
   router.push(`/item/${id}`)
@@ -142,9 +229,9 @@ function goUser(owner: string) {
   </section>
 
   <ReactStatsWidget
-    :total="store.items.length"
+    :total="store.homeStats.total"
     :favoriteCount="store.favoriteCount"
-    :campusCounts="store.campusCounts"
+    :campusCounts="store.homeStats.campus_counts"
     @total-click="onTotal"
     @favorite-click="onFavorite"
     @campus-click="onCampus"
@@ -157,12 +244,12 @@ function goUser(owner: string) {
       placeholder="搜索标题或描述"
       @keyup.enter="search"
     />
-    <select v-model="store.category" class="category-select" @change="search">
+    <select v-model="store.category" class="category-select" @change="applyFilter">
       <option v-for="c in categories" :key="c" :value="c">
         {{ c || '全部分类' }}
       </option>
     </select>
-    <select v-model="store.campus" class="category-select" @change="search">
+    <select v-model="store.campus" class="category-select" @change="applyFilter">
       <option v-for="c in campusOptions" :key="c" :value="c">
         {{ c || '全部校区' }}
       </option>
@@ -193,12 +280,43 @@ function goUser(owner: string) {
     <button class="btn primary" @click="search">搜索</button>
   </section>
 
-  <p v-if="store.loading" class="hint">加载中…</p>
-  <p v-else-if="store.error" class="hint error">{{ store.error }}</p>
-  <p v-else-if="store.filteredItems.length === 0" class="hint">暂无符合条件的物品。</p>
+  <div v-if="history.length || hotWords.length" class="keyword-bar">
+    <span v-if="history.length" class="keyword-group">
+      <span class="keyword-label">历史：</span>
+      <button v-for="w in history" :key="w" class="keyword-chip" @click="pickWord(w)">{{ w }}</button>
+    </span>
+    <span v-if="hotWords.length" class="keyword-group">
+      <span class="keyword-label">热门：</span>
+      <button v-for="w in hotWords" :key="w" class="keyword-chip" @click="pickWord(w)">{{ w }}</button>
+    </span>
+  </div>
+
+  <div v-if="store.loading" class="card-grid">
+    <div v-for="n in skeletonCount" :key="n" class="skeleton-card">
+      <div class="skeleton-line w-40"></div>
+      <div class="skeleton-line w-60"></div>
+      <div class="skeleton-line w-30"></div>
+    </div>
+  </div>
+
+  <div v-else-if="store.error" class="empty-card">
+    <span class="empty-title">物品加载失败</span>
+    <span class="empty-desc">{{ store.error }}</span>
+    <button class="empty-btn" @click="store.fetchItems()">重试</button>
+  </div>
+
+  <div v-else-if="store.filteredItems.length === 0" class="empty-card">
+    <span class="empty-title">暂无符合条件的物品</span>
+    <span class="empty-desc">可以换个关键词试试，或清除当前筛选条件</span>
+    <button class="empty-btn" @click="onTotal">清除筛选</button>
+  </div>
 
   <div v-else ref="gridEl" class="card-grid">
     <article v-for="item in pagedItems" :key="item.id" class="item-card" @click="openDetail(item.id)">
+      <div v-if="item.image" class="card-thumb-wrap">
+        <img :src="item.image" class="card-thumb" alt="物品图片" />
+        <span v-if="(item.images ?? []).length" class="thumb-count">+{{ item.images.length }}</span>
+      </div>
       <div class="card-top">
         <span class="badge">{{ item.category }}</span>
         <div class="price-block">
@@ -206,8 +324,18 @@ function goUser(owner: string) {
           <span v-if="item.original_price > 0" class="original-price">原价 ¥{{ formatPrice(item.original_price) }}</span>
         </div>
       </div>
-      <h3 class="card-title">{{ item.title }}</h3>
-      <p class="card-desc">{{ item.description }}</p>
+      <h3 class="card-title">
+        <template v-for="(s, i) in segments(item.title)">
+          <mark v-if="s.hit" :key="`h-${i}`" class="hit">{{ s.text }}</mark>
+          <span v-else :key="`t-${i}`">{{ s.text }}</span>
+        </template>
+      </h3>
+      <p class="card-desc">
+        <template v-for="(s, i) in segments(item.description)">
+          <mark v-if="s.hit" :key="`h-${i}`" class="hit">{{ s.text }}</mark>
+          <span v-else :key="`t-${i}`">{{ s.text }}</span>
+        </template>
+      </p>
       <div class="card-footer">
         <span class="owner"><button class="owner-link" @click.stop="goUser(item.owner)">{{ item.owner }}</button></span>
         <span class="campus-tag">{{ item.campus }}</span>

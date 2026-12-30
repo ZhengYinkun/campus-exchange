@@ -47,7 +47,7 @@ describe('资料修改页视图', () => {
     const inputs = wrapper.findAll('input')
     await inputs[0].setValue('小陈')
     await wrapper.find('form').trigger('submit.prevent')
-    await vi.waitFor(() => expect(api.updateProfile).toHaveBeenCalledWith({ nickname: '小陈' }))
+    await vi.waitFor(() => expect(api.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ nickname: '小陈' })))
   })
 
   it('两次新密码不一致时拦截', async () => {

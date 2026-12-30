@@ -48,7 +48,7 @@ describe('详情页视图', () => {
   it('挂载后展示物品信息与留言', async () => {
     vi.mocked(api.getItem).mockResolvedValue(item)
     vi.mocked(api.listMessages).mockResolvedValue([
-      { id: 1, item_id: 1, sender: '乙', content: '还在吗', created_at: '' },
+      { id: 1, item_id: 1, sender: '乙', content: '还在吗', created_at: '2026-12-28T09:00:00Z' },
     ])
     const router = makeRouter()
     router.push('/item/1')
@@ -56,9 +56,10 @@ describe('详情页视图', () => {
     const wrapper = mount(DetailView, { global: { plugins: [router] } })
     await vi.waitFor(() => expect(wrapper.text()).toContain('高数教材'))
     expect(wrapper.text()).toContain('还在吗')
+    expect(wrapper.find('.msg-time').text()).toBe('2026-12-28')
   })
 
-  it('发送留言使用当前登录用户名', async () => {
+  it('发送留言提交内容', async () => {
     vi.mocked(api.getItem).mockResolvedValue(item)
     vi.mocked(api.listMessages).mockResolvedValue([])
     vi.mocked(api.addMessage).mockResolvedValue({
@@ -72,7 +73,7 @@ describe('详情页视图', () => {
     expect(wrapper.text()).toContain('丙')
     await wrapper.find('textarea').setValue('想要')
     await wrapper.find('.btn.primary').trigger('click')
-    expect(api.addMessage).toHaveBeenCalledWith(1, '丙', '想要')
+    expect(api.addMessage).toHaveBeenCalledWith(1, '想要', null)
   })
 
   it('未登录时留言区显示去登录入口', async () => {

@@ -5,11 +5,13 @@ import { useAuthStore } from '../store/auth'
 import { useItemStore } from '../store/items'
 import { api } from '../api'
 import { formatPrice } from '../types'
+import { toast } from '../toast'
 
 const router = useRouter()
 const auth = useAuthStore()
 const store = useItemStore()
 const removing = ref<number | null>(null)
+const changing = ref<number | null>(null)
 
 onMounted(async () => {
   if (!auth.isLogin) {
@@ -34,9 +36,21 @@ async function removeItem(id: number) {
     await api.deleteItem(id)
     store.removeLocalItem(id)
   } catch (e) {
-    alert(e instanceof Error ? e.message : '删除失败')
+    toast(e instanceof Error ? e.message : '删除失败')
   } finally {
     removing.value = null
+  }
+}
+
+async function changeStatus(id: number, status: string) {
+  changing.value = id
+  try {
+    await store.setStatus(id, status)
+    toast('状态已更新', 'success')
+  } catch (e) {
+    toast(e instanceof Error ? e.message : '操作失败')
+  } finally {
+    changing.value = null
   }
 }
 </script>
@@ -68,9 +82,21 @@ async function removeItem(id: number) {
           <span class="owner">{{ item.owner }}</span>
           <span class="campus-tag">{{ item.campus }}</span>
           <span class="condition">{{ item.condition }}</span>
+          <span class="status-tag" :class="`status-${item.status}`">{{ item.status }}</span>
         </div>
         <div class="my-actions">
           <button class="btn" @click="editItem(item.id)">修改</button>
+          <template v-if="item.status === '在售'">
+            <button class="btn" :disabled="changing === item.id" @click="changeStatus(item.id, '已售出')">
+              标记售出
+            </button>
+            <button class="btn" :disabled="changing === item.id" @click="changeStatus(item.id, '已下架')">
+              下架
+            </button>
+          </template>
+          <button v-else class="btn" :disabled="changing === item.id" @click="changeStatus(item.id, '在售')">
+            重新上架
+          </button>
           <button class="btn" :disabled="removing === item.id" @click="removeItem(item.id)">
             {{ removing === item.id ? '删除中…' : '删除' }}
           </button>

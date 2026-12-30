@@ -24,7 +24,15 @@ describe('auth store', () => {
     await store.login('丙', 'pw')
     expect(store.isLogin).toBe(true)
     expect(store.username).toBe('丙')
+    expect(store.isAdmin).toBe(false)
     expect(localStorage.getItem('ce_token')).toBe('tok-9')
+  })
+
+  it('admin 角色登录后标记为管理员', async () => {
+    vi.mocked(api.account).mockResolvedValue({ username: 'admin', token: 'tok-a', role: 'admin' })
+    const store = useAuthStore()
+    await store.login('admin', 'pw')
+    expect(store.isAdmin).toBe(true)
   })
 
   it('restore 有效 token 恢复用户名', async () => {

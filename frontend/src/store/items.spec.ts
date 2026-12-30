@@ -7,6 +7,15 @@ vi.mock('../api', () => ({
   api: {
     listItems: vi.fn(),
     toggleFavorite: vi.fn(),
+    listHistory: vi.fn(),
+    clearHistory: vi.fn(),
+    statistics: vi.fn(),
+    homeStats: vi.fn(),
+    setItemStatus: vi.fn(),
+    adminItems: vi.fn(),
+    adminUsers: vi.fn(),
+    adminSetStatus: vi.fn(),
+    adminDeleteItem: vi.fn(),
   },
 }))
 
@@ -111,5 +120,52 @@ describe('item store', () => {
     expect(store.sort).toBe('latest')
     expect(store.minPrice).toBe('')
     expect(store.maxPrice).toBe('')
+  })
+
+  it('fetchHistory 加载最近浏览记录', async () => {
+    vi.mocked(api.listHistory).mockResolvedValue([sample[0]])
+    const store = useItemStore()
+    await store.fetchHistory()
+    expect(store.historyItems).toHaveLength(1)
+  })
+
+  it('clearHistory 清空本地浏览记录', async () => {
+    vi.mocked(api.listHistory).mockResolvedValue([sample[0]])
+    vi.mocked(api.clearHistory).mockResolvedValue(undefined)
+    const store = useItemStore()
+    await store.fetchHistory()
+    await store.clearHistory()
+    expect(store.historyItems).toHaveLength(0)
+  })
+
+  it('setStatus 更新物品状态并同步本地列表', async () => {
+    vi.mocked(api.listItems).mockResolvedValue(sample)
+    vi.mocked(api.setItemStatus).mockResolvedValue({ ...sample[0], status: '已下架' })
+    const store = useItemStore()
+    await store.fetchItems()
+    await store.setStatus(1, '已下架')
+    expect(store.items[0].status).toBe('已下架')
+  })
+
+  it('fetchHomeStats 加载全量看板统计，不随筛选变化', async () => {
+    vi.mocked(api.homeStats).mockResolvedValue({ total: 2, campus_counts: { 东校区: 1, 北校区: 1 } })
+    const store = useItemStore()
+    await store.fetchHomeStats()
+    expect(store.homeStats.total).toBe(2)
+    expect(store.homeStats.campus_counts['东校区']).toBe(1)
+  })
+
+  it('fetchStatistics 加载后台统计数据', async () => {
+    const stats = {
+      overview: { items_total: 2, on_sale: 2, favorites_total: 1, messages_total: 1, users_total: 1 },
+      category_distribution: [],
+      campus_distribution: [],
+      daily_published: [],
+      top_items: [],
+    }
+    vi.mocked(api.statistics).mockResolvedValue(stats)
+    const store = useItemStore()
+    await store.fetchStatistics()
+    expect(store.statistics?.overview.on_sale).toBe(2)
   })
 })

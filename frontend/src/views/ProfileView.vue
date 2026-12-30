@@ -12,6 +12,8 @@ const form = reactive({
   oldPassword: '',
   newPassword: '',
   confirmPassword: '',
+  showFavorites: true,
+  showMessages: true,
 })
 const submitted = ref(false)
 const error = ref('')
@@ -23,6 +25,8 @@ onMounted(() => {
     return
   }
   form.nickname = auth.nickname || auth.username
+  form.showFavorites = auth.showFavorites
+  form.showMessages = auth.showMessages
 })
 
 async function submit() {
@@ -42,7 +46,13 @@ async function submit() {
   }
   saving.value = true
   try {
-    const payload: { nickname?: string; old_password?: string; new_password?: string } = {}
+    const payload: {
+      nickname?: string
+      old_password?: string
+      new_password?: string
+      show_favorites?: boolean
+      show_messages?: boolean
+    } = {}
     if (form.nickname.trim() !== (auth.nickname || auth.username)) {
       payload.nickname = form.nickname.trim()
     }
@@ -55,11 +65,8 @@ async function submit() {
       payload.old_password = form.oldPassword
       payload.new_password = form.newPassword
     }
-    if (!payload.nickname && !payload.new_password) {
-      error.value = '没有需要修改的内容'
-      saving.value = false
-      return
-    }
+    payload.show_favorites = form.showFavorites
+    payload.show_messages = form.showMessages
     const res = await api.updateProfile(payload)
     auth.applyProfile(res)
     submitted.value = true
@@ -97,6 +104,15 @@ async function submit() {
         </label>
         <label>确认新密码
           <input v-model="form.confirmPassword" type="password" class="search-input" maxlength="64" />
+        </label>
+        <div class="form-divider">主页隐私</div>
+        <label class="checkbox-line">
+          <input type="checkbox" v-model="form.showFavorites" />
+          在主页展示我的收藏
+        </label>
+        <label class="checkbox-line">
+          <input type="checkbox" v-model="form.showMessages" />
+          在主页展示我的留言
         </label>
         <button type="submit" class="btn primary" :disabled="saving">
           {{ saving ? '保存中…' : '保存修改' }}

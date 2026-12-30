@@ -9,7 +9,7 @@ vi.mock('../api', async () => {
   const actual = await vi.importActual<typeof import('../api')>('../api')
   return {
     ...actual,
-    api: { ...actual.api, listItems: vi.fn(), deleteItem: vi.fn() },
+    api: { ...actual.api, listItems: vi.fn(), deleteItem: vi.fn(), setItemStatus: vi.fn() },
   }
 })
 
@@ -58,7 +58,8 @@ describe('我的发布视图', () => {
     const wrapper = mount(MyView, { global: { plugins: [router] } })
     await router.isReady()
     await vi.waitFor(() => expect(wrapper.text()).toContain('台灯'))
-    await wrapper.findAll('.my-actions .btn')[1].trigger('click')
+    const delBtn = wrapper.findAll('.my-actions .btn').find((b) => b.text().includes('删除'))
+    await delBtn!.trigger('click')
     await vi.waitFor(() => expect(api.deleteItem).toHaveBeenCalledWith(1))
   })
 
