@@ -10,8 +10,11 @@ class Message(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     item_id = Column(Integer, ForeignKey("items.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     sender = Column(String(30), nullable=False)
     content = Column(Text, nullable=False)
+    reply_to = Column(Integer, ForeignKey("messages.id"), nullable=True, index=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     item = relationship("Item", backref="messages")
+    reply = relationship("Message", remote_side=[id], backref="replies")

@@ -2,8 +2,11 @@
 import hashlib
 import hmac
 import secrets
+from datetime import datetime, timedelta, timezone
 
 ITERATIONS = 100_000
+# 会话 token 有效期：过期后需重新登录。
+TOKEN_TTL = timedelta(days=7)
 
 
 def hash_password(password: str, salt: str) -> str:
@@ -25,3 +28,8 @@ def new_salt() -> str:
 
 def new_token() -> str:
     return secrets.token_hex(32)
+
+
+def token_expiry() -> datetime:
+    """当前 token 的过期时刻。"""
+    return datetime.now(timezone.utc) + TOKEN_TTL

@@ -12,34 +12,53 @@ def _headers(token):
 
 
 def test_add_and_list_message(client):
+    token = _login(client, "买家甲")
     item = client.get("/api/items").json()[0]
-    resp = client.post(f"/api/messages/{item['id']}", json={"sender": "买家甲", "content": "还在吗？"})
+    resp = client.post(
+        f"/api/messages/{item['id']}",
+        json={"content": "还在吗？"},
+        headers=_headers(token),
+    )
     assert resp.status_code == 201
     msg = resp.json()
     assert msg["item_id"] == item["id"]
+    # 署名以后端登录用户为准，前端传值不被采用。
+    assert msg["sender"] == "买家甲"
 
     listed = client.get(f"/api/messages/{item['id']}")
     assert listed.status_code == 200
     assert any(m["content"] == "还在吗？" for m in listed.json())
 
 
+def test_message_requires_login(client):
+    item = client.get("/api/items").json()[0]
+    resp = client.post(f"/api/messages/{item['id']}", json={"content": "还在吗？"})
+    assert resp.status_code == 401
+
+
 def test_message_on_missing_item(client):
-    resp = client.post("/api/messages/9999", json={"sender": "x", "content": "y"})
+    token = _login(client, "buyer")
+    resp = client.post("/api/messages/9999", json={"content": "y"}, headers=_headers(token))
     assert resp.status_code == 404
 
 
 def test_message_validation(client):
+    token = _login(client, "buyer")
     item = client.get("/api/items").json()[0]
-    resp = client.post(f"/api/messages/{item['id']}", json={"sender": "", "content": ""})
+    resp = client.post(
+        f"/api/messages/{item['id']}",
+        json={"content": "   "},
+        headers=_headers(token),
+    )
     assert resp.status_code == 422
 
 
 def test_owner_can_delete_message(client):
-    item = client.get("/api/items").json()[0]
     token = _login(client, "alice")
+    item = client.get("/api/items").json()[0]
     resp = client.post(
         f"/api/messages/{item['id']}",
-        json={"sender": "alice", "content": "自用转出"},
+        json={"content": "自用转出"},
         headers=_headers(token),
     )
     assert resp.status_code == 201
@@ -56,7 +75,7 @@ def test_other_user_cannot_delete_message(client):
     owner = _login(client, "owner")
     resp = client.post(
         f"/api/messages/{item['id']}",
-        json={"sender": "owner", "content": "私聊联系"},
+        json={"content": "私聊联系"},
         headers=_headers(owner),
     )
     msg_id = resp.json()["id"]

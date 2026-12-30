@@ -28,3 +28,6 @@ coverage/
 
 # Office 临时锁文件
 ~$*
+
+# 本地文档备份
+docs/_backup/

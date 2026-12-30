@@ -1,30 +1,61 @@
 """FastAPI 应用入口：创建表、注入种子数据、注册路由、开启跨域。"""
+import json
+import os
 import random
 from datetime import datetime, timedelta, timezone
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.database import Base, engine, SessionLocal
+from app.middleware import SecurityHeadersMiddleware
 from app.models.item import Item
 from app.models.message import Message
 from app.models.favorite import Favorite  # noqa: F401 确保收藏表被建表
+from app.models.history import BrowseHistory  # noqa: F401 确保浏览历史表被建表
 from app.models.user import User  # noqa: F401 确保用户表被建表
-from app.routers import items, messages, auth
+from app.models.favorite import Favorite  # noqa: F401 确保收藏表被建表
+from app.models.report import Report  # noqa: F401 确保举报表被建表
+from app.models.audit import AuditLog  # noqa: F401 确保审计表被建表
+from app.security import hash_password, new_salt
+from app.routers import items, messages, auth, history, admin, reports, users
+
+# 允许跨域的来源，默认本地开发地址；部署时通过环境变量按逗号分隔补充。
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    ).split(",")
+    if o.strip()
+]
 
 app = FastAPI(title="校园二手物品交换平台", version="1.0.0")
 
+app.add_middleware(SecurityHeadersMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception(request: Request, exc: Exception):
+    """兜底未捕获异常，统一返回一致的 JSON 错误格式，避免栈信息外泄。"""
+    return JSONResponse(status_code=500, content={"detail": "服务器内部错误"})
 
 app.include_router(items.router)
 app.include_router(messages.router)
 app.include_router(auth.router)
+app.include_router(history.router)
+app.include_router(admin.router)
+app.include_router(reports.router)
+app.include_router(users.router)
 
 
 NICKNAMES = [
@@ -166,9 +197,42 @@ CATEGORY_TEMPLATES = {
 
 CONTACTS = ["站内留言", "站内留言", "站内留言", "微信 yk-2024", "微信 shelf-66", "微信 rice-88", "电话 138****0000"]
 
+# 可用于详细图的种子图片池（封面之外的补充实拍图）。
+SEED_IMAGE_FILES = [
+    "lamp.jpg", "cup.jpg", "keyboard.jpg", "headphone.jpg", "monitor.jpg",
+    "mouse.jpg", "speaker.jpg", "powerbank.jpg", "dumbbell.jpg", "basketball.jpg",
+    "helmet.jpg", "racket.jpg", "bike.jpg", "slipper.jpg", "fan.jpg", "shelf.jpg",
+    "laundry.jpg", "hanger.jpg", "charger.jpg", "harddisk.jpg", "knee.jpg", "rope.jpg",
+    "band.jpg", "backpack.jpg", "pingpong.jpg", "shoe.jpg", "mirror.jpg", "lock.jpg",
+]
+
+
+def _cover_for(category: str, title: str, rng: random.Random) -> str:
+    """封面图：约四分之一物品不上传封面，其余按关键词匹配实物图。"""
+    if rng.random() < 0.25:
+        return ""
+    if category == "教材书籍":
+        return IMAGE_BASE + "seed/book.jpg"
+    for keyword, filename in TITLE_IMAGE_MAP:
+        if keyword in title:
+            return IMAGE_BASE + filename
+    return ""
+
+
+def _detail_images(cover: str, rng: random.Random) -> list[str]:
+    """详细图数量随机：一部分只有封面，部分有 1~3 张补充实拍图。"""
+    if not cover:
+        return []
+    count = rng.choice([0, 0, 0, 1, 1, 2, 3])
+    if count == 0:
+        return []
+    pool = [f for f in SEED_IMAGE_FILES if IMAGE_BASE + f"seed/{f}" != cover]
+    picked = rng.sample(pool, k=min(count, len(pool)))
+    return [IMAGE_BASE + f"seed/{f}" for f in picked]
+
 
 def build_seed_items(count: int = 60):
-    """生成示例物品：固定随机种子，卖家昵称、浏览量、上架日期随机但可复现。"""
+    """生成示例物品：固定随机种子，卖家昵称、浏览量、图片数量随机但可复现。"""
     rng = random.Random(20261227)
     items = []
     categories = list(CATEGORY_TEMPLATES.keys())
@@ -184,14 +248,8 @@ def build_seed_items(count: int = 60):
         original = rng.randint(low, high)
         price = round(original * rng.uniform(0.3, 0.75))
         owner = rng.choice(NICKNAMES)
-        image = ""
-        if category == "教材书籍":
-            image = IMAGE_BASE + "seed/book.jpg"
-        else:
-            for keyword, filename in TITLE_IMAGE_MAP:
-                if keyword in title:
-                    image = IMAGE_BASE + filename
-                    break
+        image = _cover_for(category, title, rng)
+        detail = _detail_images(image, rng)
         created_at = now - timedelta(days=rng.randint(0, 30), hours=rng.randint(0, 23))
         items.append({
             "title": title,
@@ -204,6 +262,7 @@ def build_seed_items(count: int = 60):
             "owner": owner,
             "contact": rng.choice(CONTACTS),
             "image": image,
+            "images": json.dumps(detail, ensure_ascii=False),
             "views": rng.randint(0, 280),
             "status": "在售",
             "created_at": created_at,
@@ -212,6 +271,97 @@ def build_seed_items(count: int = 60):
 
 
 SEED_ITEMS = build_seed_items()
+
+
+DEMO_USERNAME = "demo"
+DEMO_NICKNAME = "示范同学"
+DEMO_PASSWORD = "demo12345"
+
+DEMO_ITEMS = [
+    {
+        "title": "机械键盘 87 键 红轴",
+        "description": "自用一年，按键无故障，配件齐全，红轴手感适合宿舍安静使用。",
+        "category": "数码电子", "price": 120, "original_price": 260,
+        "campus": "东校区", "condition": "九成新", "contact": "微信 demo-2024",
+        "image": IMAGE_BASE + "seed/keyboard.jpg",
+        "images": json.dumps([IMAGE_BASE + "seed/mouse.jpg", IMAGE_BASE + "seed/charger.jpg"], ensure_ascii=False),
+        "status": "在售",
+    },
+    {
+        "title": "线性代数讲义",
+        "description": "带课后习题解析，重点公式已标注，期末复习可以直接带走。",
+        "category": "教材书籍", "price": 10, "original_price": 28,
+        "campus": "东校区", "condition": "九成新", "contact": "微信 demo-2024",
+        "image": IMAGE_BASE + "seed/book.jpg",
+        "images": json.dumps([], ensure_ascii=False),
+        "status": "在售",
+    },
+    {
+        "title": "登山背包",
+        "description": "加厚防滑，宿舍健身和短途出行都合适，无破损。",
+        "category": "运动户外", "price": 35, "original_price": 70,
+        "campus": "东校区", "condition": "八成新", "contact": "微信 demo-2024",
+        "image": IMAGE_BASE + "seed/backpack.jpg",
+        "images": json.dumps([IMAGE_BASE + "seed/rope.jpg"], ensure_ascii=False),
+        "status": "在售",
+    },
+    {
+        "title": "桌面收纳盒（草稿）",
+        "description": "整理桌面用，分层放文具和杂物，搬家准备转出，先存个草稿。",
+        "category": "生活用品", "price": 8, "original_price": 18,
+        "campus": "东校区", "condition": "八成新", "contact": "站内留言",
+        "image": IMAGE_BASE + "seed/shelf.jpg",
+        "images": json.dumps([], ensure_ascii=False),
+        "status": "草稿",
+    },
+]
+
+
+def seed_demo(db: SessionLocal, items: list[Item]) -> None:
+    """写入示范用户及其发布、收藏、留言与草稿，便于直接展示主页各模块。"""
+    demo = db.query(User).filter(User.username == DEMO_USERNAME).first()
+    if demo is None:
+        salt = new_salt()
+        demo = User(
+            username=DEMO_USERNAME,
+            nickname=DEMO_NICKNAME,
+            salt=salt,
+            password_hash=hash_password(DEMO_PASSWORD, salt),
+            role="user",
+            show_favorites=True,
+            show_messages=True,
+        )
+        db.add(demo)
+        db.flush()
+
+        now = datetime.now(timezone.utc)
+        demo_items = []
+        for idx, row in enumerate(DEMO_ITEMS):
+            item = Item(
+                **row,
+                owner=DEMO_NICKNAME,
+                views=random.Random(idx).randint(20, 120),
+                created_at=now - timedelta(days=idx, hours=idx),
+            )
+            db.add(item)
+            demo_items.append(item)
+        db.flush()
+
+        # 收藏站内若干示例物品，用于展示收藏模块。
+        fav_targets = [it for it in items if it.status == "在售"][:3]
+        for target in fav_targets:
+            db.add(Favorite(user_id=demo.id, item_id=target.id))
+
+        # 示范用户对外发出的留言，用于展示留言模块。
+        for idx, target in enumerate(fav_targets[:2]):
+            db.add(Message(
+                item_id=target.id,
+                user_id=demo.id,
+                sender=DEMO_NICKNAME,
+                content=MESSAGE_CONTENTS[idx],
+                created_at=now - timedelta(days=idx + 1),
+            ))
+        db.flush()
 
 
 def seed_data():
@@ -242,6 +392,10 @@ def seed_data():
                         created_at=created_at,
                     )
                 )
+        seed_demo(db, items)
+        db.commit()
+    else:
+        seed_demo(db, db.query(Item).filter(Item.status == "在售").all())
         db.commit()
     db.close()
 

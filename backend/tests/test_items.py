@@ -21,6 +21,8 @@ def _payload(**overrides):
         "campus": "东校区",
         "condition": "八成新",
         "contact": "留言",
+        "image": "/campus-exchange/seed/book.jpg",
+        "images": [],
     }
     payload.update(overrides)
     return payload
@@ -169,7 +171,7 @@ def test_delete_other_item_forbidden(client):
 def test_delete_item_with_messages(client):
     token = _login(client)
     item = client.post("/api/items", json=_payload(title="临时待删物品"), headers=_headers(token)).json()
-    client.post(f"/api/messages/{item['id']}", json={"sender": "买家", "content": "还在吗"})
+    client.post(f"/api/messages/{item['id']}", json={"content": "还在吗"}, headers=_headers(token))
     resp = client.delete(f"/api/items/{item['id']}", headers=_headers(token))
     assert resp.status_code == 204
     assert client.get(f"/api/items/{item['id']}").status_code == 404
@@ -220,8 +222,84 @@ def test_filter_favorites_by_current_user(client):
 
 
 def test_message_count_reflected(client):
+    token = _login(client, "msg_user")
     first = client.get("/api/items").json()[0]
     before = client.get(f"/api/items/{first['id']}").json()["message_count"]
-    client.post(f"/api/messages/{first['id']}", json={"sender": "买家", "content": "想问下"})
+    client.post(
+        f"/api/messages/{first['id']}",
+        json={"content": "想问下"},
+        headers=_headers(token),
+    )
     after = client.get(f"/api/items/{first['id']}").json()["message_count"]
     assert after == before + 1
+
+
+def test_item_status_flow(client):
+    token = _login(client, "status_owner", "pass123")
+    created = client.post("/api/items", json=_payload(), headers=_headers(token)).json()
+
+    off = client.patch(
+        f"/api/items/{created['id']}/status",
+        json={"status": "已下架"},
+        headers=_headers(token),
+    )
+    assert off.status_code == 200
+    assert off.json()["status"] == "已下架"
+
+    on = client.patch(
+        f"/api/items/{created['id']}/status",
+        json={"status": "在售"},
+        headers=_headers(token),
+    )
+    assert on.json()["status"] == "在售"
+
+    sold = client.patch(
+        f"/api/items/{created['id']}/status",
+        json={"status": "已售出"},
+        headers=_headers(token),
+    )
+    assert sold.json()["status"] == "已售出"
+
+
+def test_other_cannot_change_status(client):
+    owner = _login(client, "st_owner", "pass123")
+    other = _login(client, "st_other", "pass123")
+    created = client.post("/api/items", json=_payload(), headers=_headers(owner)).json()
+    resp = client.patch(
+        f"/api/items/{created['id']}/status",
+        json={"status": "已下架"},
+        headers=_headers(other),
+    )
+    assert resp.status_code == 403
+
+
+def test_invalid_status_rejected(client):
+    token = _login(client, "bad_status", "pass123")
+    created = client.post("/api/items", json=_payload(), headers=_headers(token)).json()
+    resp = client.patch(
+        f"/api/items/{created['id']}/status",
+        json={"status": "未知状态"},
+        headers=_headers(token),
+    )
+    assert resp.status_code == 422
+
+
+def test_create_rejects_bad_image(client):
+    token = _login(client, "img_user", "pass123")
+    resp = client.post(
+        "/api/items",
+        json=_payload(image="<script>alert(1)</script>"),
+        headers=_headers(token),
+    )
+    assert resp.status_code == 422
+
+
+def test_image_too_long_rejected(client):
+    token = _login(client, "img_long", "pass123")
+    long_image = "data:image/png;base64," + "a" * 400_001
+    resp = client.post(
+        "/api/items",
+        json=_payload(image=long_image),
+        headers=_headers(token),
+    )
+    assert resp.status_code == 422
