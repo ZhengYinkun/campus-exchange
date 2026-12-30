@@ -43,6 +43,14 @@ def _record_history(db: Session, user_id: int, item_id: int) -> None:
         db.add(BrowseHistory(user_id=user_id, item_id=item_id))
 
 
+def _owner_names(current: User) -> list[str]:
+    """物品 owner 可能存用户名或昵称，两种都纳入归属判断。"""
+    names = [current.username]
+    if current.nickname and current.nickname != current.username:
+        names.append(current.nickname)
+    return names
+
+
 def _decorate_item(item: Item, msg_count: int, fav_ids: set[int], contact_visible: bool) -> Item:
     """填充列表展示所需的派生字段；未登录时剥离联系方式，图片还原为列表。"""
     item.message_count = msg_count
@@ -127,20 +135,23 @@ def list_items(
             q = q.filter(Item.category == category)
         if campus:
             q = q.filter(Item.campus == campus)
-        if owner:
+        my_names = [current.username, current.nickname] if current else []
+        if owner and current and owner == current.username:
+            q = q.filter(Item.owner.in_(my_names))
+        elif owner:
             q = q.filter(Item.owner == owner)
         if status == "草稿":
             # 草稿按登录用户隔离，仅返回本人保存的草稿。
             if current is None:
                 response.headers["X-Total-Count"] = "0"
                 return None
-            q = q.filter(Item.status == "草稿", Item.owner == current.username)
+            q = q.filter(Item.status == "草稿", Item.owner.in_(my_names))
         elif status:
             q = q.filter(Item.status == status)
         else:
             # 公开列表仅展示在售；本人发布的物品在“我的发布”里可见已售出/已下架。
             if current is not None and owner == current.username:
-                q = q.filter(Item.owner == current.username)
+                q = q.filter(Item.owner.in_(my_names))
             else:
                 q = q.filter(Item.status == "在售")
         if favorite is not None and favorite:
@@ -238,11 +249,11 @@ def create_item(
     if data["status"] == "在售" and not data["image"]:
         raise HTTPException(status_code=400, detail="发布物品需上传封面图")
     data["images"] = json.dumps(data.get("images", []), ensure_ascii=False)
-    data["owner"] = current.username
+    data["owner"] = current.nickname or current.username
     # 同一卖家之前发布过物品时，新物品沿用其已有校区，保证同卖家物品在同一校区。
     prev = (
         db.query(Item)
-        .filter(Item.owner == current.username)
+        .filter(Item.owner.in_(_owner_names(current)))
         .order_by(Item.created_at.desc())
         .first()
     )
@@ -265,14 +276,14 @@ def update_item(
     item = db.get(Item, item_id)
     if not item:
         raise HTTPException(status_code=404, detail="物品不存在")
-    if item.owner != current.username:
+    if item.owner not in _owner_names(current):
         raise HTTPException(status_code=403, detail="只能修改自己发布的物品")
     if payload.status == "在售" and not payload.image:
         raise HTTPException(status_code=400, detail="发布物品需上传封面图")
     # 该卖家已有其他物品时，校区与已有校区保持一致，避免同卖家跨校区。
     other = (
         db.query(Item)
-        .filter(Item.owner == current.username, Item.id != item_id)
+        .filter(Item.owner.in_(_owner_names(current)), Item.id != item_id)
         .first()
     )
     campus = other.campus if other is not None else payload.campus
@@ -281,6 +292,8 @@ def update_item(
             setattr(item, field, campus)
         elif field == "images":
             setattr(item, field, json.dumps(value, ensure_ascii=False))
+        elif field == "owner":
+            continue
         else:
             setattr(item, field, value)
     db.commit()
@@ -324,7 +337,7 @@ def set_item_status(
     item = db.get(Item, item_id)
     if not item:
         raise HTTPException(status_code=404, detail="物品不存在")
-    if item.owner != current.username:
+    if item.owner not in _owner_names(current):
         raise HTTPException(status_code=403, detail="只能修改自己发布的物品")
     item.status = payload.status
     db.commit()
@@ -342,7 +355,7 @@ def delete_item(
     item = db.get(Item, item_id)
     if not item:
         raise HTTPException(status_code=404, detail="物品不存在")
-    if item.owner != current.username and current.role != "admin":
+    if item.owner not in _owner_names(current) and current.role != "admin":
         raise HTTPException(status_code=403, detail="只能删除自己发布的物品")
     db.query(Message).filter(Message.item_id == item_id).delete()
     db.query(Favorite).filter(Favorite.item_id == item_id).delete()

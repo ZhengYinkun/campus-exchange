@@ -159,9 +159,12 @@ def admin_user_items(
     user = db.get(User, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="用户不存在")
+    names = [user.username]
+    if user.nickname and user.nickname != user.username:
+        names.append(user.nickname)
     rows = (
         db.query(Item)
-        .filter(Item.owner == user.username)
+        .filter(Item.owner.in_(names))
         .order_by(Item.created_at.desc())
         .all()
     )

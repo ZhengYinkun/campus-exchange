@@ -129,6 +129,17 @@ export interface AdminUser {
   views: number
 }
 
+/** 他人主页公开资料与隐私开关。 */
+export interface PublicProfile {
+  username: string
+  nickname: string
+  show_favorites: boolean
+  show_messages: boolean
+  on_sale: number
+  favorites_count: number
+  messages_count: number
+}
+
 export interface ItemPayload {
   title: string
   description: string

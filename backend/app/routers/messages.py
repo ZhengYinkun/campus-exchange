@@ -28,11 +28,14 @@ def _attach(db: Session, msg: Message, current_id: Optional[int]) -> Message:
 @router.get("/inbox/me", response_model=list[MessageOut])
 def my_inbox(db: Session = Depends(get_db), current: User = Depends(get_current_user)):
     """聚合与当前用户相关的留言：我发出的，以及我物品下收到的。"""
+    owner_names = [current.username]
+    if current.nickname and current.nickname != current.username:
+        owner_names.append(current.nickname)
     rows = (
         db.query(Message)
         .join(Item, Item.id == Message.item_id)
         .filter(
-            (Message.user_id == current.id) | (Item.owner == current.username)
+            (Message.user_id == current.id) | (Item.owner.in_(owner_names))
         )
         .order_by(Message.created_at.desc())
         .all()
