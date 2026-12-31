@@ -70,7 +70,7 @@ async function removeDraft(id: number) {
           <span class="campus-tag">{{ item.campus || '未选校区' }}</span>
           <span class="condition">{{ item.condition }}</span>
         </div>
-        <div class="my-actions">
+        <div class="draft-actions">
           <button class="btn" @click="editDraft(item.id)">继续编辑</button>
           <button class="btn" :disabled="removing === item.id" @click="removeDraft(item.id)">
             {{ removing === item.id ? '删除中…' : '删除' }}

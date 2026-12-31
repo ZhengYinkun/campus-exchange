@@ -296,7 +296,11 @@ body {
   border-color: var(--primary);
 }
 
-.my-actions { display: flex; gap: 10px; margin-top: 12px; }
+.my-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.my-actions .btn { white-space: nowrap; }
+
+.draft-actions { display: flex; gap: 10px; margin-top: 12px; justify-content: space-between; }
+.draft-actions .btn { white-space: nowrap; }
 
 .empty-card {
   display: flex;

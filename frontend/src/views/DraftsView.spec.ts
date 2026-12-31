@@ -87,7 +87,7 @@ describe('我的草稿视图', () => {
     await wrapper.vm.$nextTick()
     await vi.waitFor(() => expect(wrapper.findAll('.item-card')).toHaveLength(1))
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    await wrapper.findAll('.my-actions button')[1].trigger('click')
+    await wrapper.findAll('.draft-actions button')[1].trigger('click')
     await vi.waitFor(() => expect(api.deleteItem).toHaveBeenCalledWith(1))
   })
 })
