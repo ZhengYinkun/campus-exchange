@@ -127,10 +127,6 @@ onMounted(loadProfile)
       </button>
       <div v-else class="card-grid">
         <article v-for="item in filteredItems" :key="item.id" class="item-card" @click="openDetail(item.id)">
-          <div v-if="item.image" class="card-thumb-wrap">
-            <img :src="item.image" class="card-thumb" alt="物品图片" />
-            <span v-if="(item.images ?? []).length" class="thumb-count">+{{ item.images.length }}</span>
-          </div>
           <div class="card-top">
             <span class="badge">{{ item.category }}</span>
             <div class="price-block">
@@ -167,10 +163,6 @@ onMounted(loadProfile)
       </div>
       <div v-else class="card-grid">
         <article v-for="item in favorites" :key="item.id" class="item-card" @click="openDetail(item.id)">
-          <div v-if="item.image" class="card-thumb-wrap">
-            <img :src="item.image" class="card-thumb" alt="物品图片" />
-            <span v-if="(item.images ?? []).length" class="thumb-count">+{{ item.images.length }}</span>
-          </div>
           <div class="card-top">
             <span class="badge">{{ item.category }}</span>
             <div class="price-block">

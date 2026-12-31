@@ -313,10 +313,6 @@ function goUser(owner: string) {
 
   <div v-else ref="gridEl" class="card-grid">
     <article v-for="item in pagedItems" :key="item.id" class="item-card" @click="openDetail(item.id)">
-      <div v-if="item.image" class="card-thumb-wrap">
-        <img :src="item.image" class="card-thumb" alt="物品图片" />
-        <span v-if="(item.images ?? []).length" class="thumb-count">+{{ item.images.length }}</span>
-      </div>
       <div class="card-top">
         <span class="badge">{{ item.category }}</span>
         <div class="price-block">
