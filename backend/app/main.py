@@ -3,6 +3,7 @@ import json
 import os
 import random
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -74,8 +75,10 @@ NICKNAMES = [
 CAMPUSES = ["东校区", "西校区", "北校区", "白云校区", "河源校区"]
 CONDITIONS = ["全新", "九成新", "八成新", "有磨损"]
 
-# 按标题关键词匹配实物图；未命中关键词的物品详情页不展示图片。
-TITLE_IMAGE_MAP = [
+IMAGE_BASE = "/campus-exchange/"
+
+# 封面关键词映射：未命中关键词的物品不展示封面。
+COVER_IMAGE_MAP = [
     ("台灯", "seed/lamp.jpg"),
     ("保温杯", "seed/cup.jpg"),
     ("键盘", "seed/keyboard.jpg"),
@@ -107,7 +110,6 @@ TITLE_IMAGE_MAP = [
     ("密码锁", "seed/lock.jpg"),
     ("车锁", "seed/lock.jpg"),
 ]
-IMAGE_BASE = "/campus-exchange/"
 
 MESSAGE_CONTENTS = [
     "还在吗？物品还出不出",
@@ -200,47 +202,97 @@ CATEGORY_TEMPLATES = {
 
 CONTACTS = ["站内留言", "站内留言", "站内留言", "微信 yk-2024", "微信 shelf-66", "微信 rice-88", "电话 138****0000"]
 
-# 可用于详细图的种子图片池（封面之外的补充实拍图）。
-SEED_IMAGE_FILES = [
-    "lamp.jpg", "cup.jpg", "keyboard.jpg", "headphone.jpg", "monitor.jpg",
-    "mouse.jpg", "speaker.jpg", "powerbank.jpg", "dumbbell.jpg", "basketball.jpg",
-    "helmet.jpg", "racket.jpg", "bike.jpg", "slipper.jpg", "fan.jpg", "shelf.jpg",
-    "laundry.jpg", "hanger.jpg", "charger.jpg", "harddisk.jpg", "knee.jpg", "rope.jpg",
-    "band.jpg", "backpack.jpg", "pingpong.jpg", "shoe.jpg", "mirror.jpg", "lock.jpg",
+# 校区配额：白云校区最多，其次河源、东校区，西、北校区最少。
+# 示范账号另发三件东校区物品，配额为其余种子物品的分布。
+CAMPUS_QUOTA = {
+    "白云校区": 25,
+    "河源校区": 21,
+    "东校区": 17,
+    "西校区": 16,
+    "北校区": 16,
+}
+
+# 图集组：封面与详情图为同一件物品的多角度实拍，已下载到本地打包。
+IMAGE_GROUPS: dict[str, dict] = {
+    "lamp":      {"cover": "seed/lamp.jpg",      "detail": ["seed/detail/lamp-d1.jpg"]},
+    "keyboard":  {"cover": "seed/keyboard.jpg",  "detail": ["seed/detail/keyboard-d1.jpg"]},
+    "headphone": {"cover": "seed/headphone.jpg", "detail": ["seed/detail/headphone-d1.jpg"]},
+    "mouse":     {"cover": "seed/mouse.jpg",     "detail": ["seed/detail/mouse-d1.jpg"]},
+    "powerbank": {"cover": "seed/powerbank.jpg", "detail": ["seed/detail/powerbank-d1.jpg"]},
+    "dumbbell":  {"cover": "seed/dumbbell.jpg",  "detail": ["seed/detail/dumbbell-d1.jpg"]},
+    "helmet":    {"cover": "seed/helmet.jpg",    "detail": ["seed/detail/helmet-d1.jpg"]},
+    "shelf":     {"cover": "seed/shelf.jpg",     "detail": ["seed/detail/shelf-d1.jpg"]},
+    "backpack":  {"cover": "seed/backpack.jpg",  "detail": ["seed/detail/backpack-d1.jpg"]},
+    "shoe":      {"cover": "seed/shoe.jpg",      "detail": ["seed/detail/shoe-d1.jpg"]},
+    "cup":       {"cover": "seed/cup.jpg",       "detail": ["seed/detail/cup-d1.jpg"]},
+    "laundry":   {"cover": "seed/laundry.jpg",   "detail": ["seed/detail/laundry-d1.jpg"]},
+    "charger":   {"cover": "seed/charger.jpg",   "detail": ["seed/detail/charger-d1.jpg"]},
+    "lock":      {"cover": "seed/lock.jpg",      "detail": ["seed/detail/lock-d1.jpg"]},
+    "band":      {"cover": "seed/band.jpg",      "detail": ["seed/detail/band-d1.jpg"]},
+    "hanger":    {"cover": "seed/hanger.jpg",    "detail": ["seed/detail/hanger-d1.jpg"]},
+    "mirror":    {"cover": "seed/mirror.jpg",    "detail": ["seed/detail/mirror-d1.jpg"]},
+    "slipper":   {"cover": "seed/slipper.jpg",   "detail": ["seed/detail/slipper-d1.jpg"]},
+    "fan":       {"cover": "seed/fan.jpg",       "detail": ["seed/detail/fan-d1.jpg"]},
+}
+
+# 标题关键词 -> 图集组键；命中后封面与详情图取自同一组，避免张冠李戴。
+TITLE_GROUP_MAP = [
+    ("台灯", "lamp"), ("保温杯", "cup"), ("键盘", "keyboard"), ("耳机", "headphone"),
+    ("鼠标", "mouse"), ("充电宝", "powerbank"), ("哑铃", "dumbbell"), ("头盔", "helmet"),
+    ("收纳", "shelf"), ("背包", "backpack"), ("运动鞋", "shoe"), ("洗衣液", "laundry"),
+    ("数据线", "charger"), ("充电器", "charger"), ("密码锁", "lock"), ("车锁", "lock"),
+    ("弹力带", "band"), ("晾衣架", "hanger"), ("穿衣镜", "mirror"), ("全身镜", "mirror"),
+    ("拖鞋", "slipper"), ("风扇", "fan"),
 ]
 
 
+def _group_for(category: str, title: str) -> Optional[dict]:
+    if category == "教材书籍":
+        return None
+    for keyword, group_key in TITLE_GROUP_MAP:
+        if keyword in title:
+            return IMAGE_GROUPS.get(group_key)
+    return None
+
+
 def _cover_for(category: str, title: str, rng: random.Random) -> str:
-    """封面图：约四分之一物品不上传封面，其余按关键词匹配实物图。"""
+    """封面图：约四分之一物品不上传封面，其余按关键词匹配同品类实拍图。"""
     if rng.random() < 0.25:
         return ""
     if category == "教材书籍":
         return IMAGE_BASE + "seed/book.jpg"
-    for keyword, filename in TITLE_IMAGE_MAP:
+    for keyword, filename in COVER_IMAGE_MAP:
         if keyword in title:
             return IMAGE_BASE + filename
     return ""
 
 
-def _detail_images(cover: str, rng: random.Random) -> list[str]:
-    """详细图数量随机：一部分只有封面，部分有 1~3 张补充实拍图。"""
-    if not cover:
+def _detail_images(group: Optional[dict]) -> list[str]:
+    """详情图：同物品多角度；没有图集的物品只保留封面，不补别的品类图片。"""
+    if not group:
         return []
-    count = rng.choice([0, 0, 0, 1, 1, 2, 3])
-    if count == 0:
-        return []
-    pool = [f for f in SEED_IMAGE_FILES if IMAGE_BASE + f"seed/{f}" != cover]
-    picked = rng.sample(pool, k=min(count, len(pool)))
-    return [IMAGE_BASE + f"seed/{f}" for f in picked]
+    return [IMAGE_BASE + path for path in group["detail"]]
 
 
-def build_seed_items(count: int = 60):
+def build_seed_items(count: int = 95):
     """生成示例物品：固定随机种子，卖家昵称、浏览量、图片数量随机但可复现。"""
     rng = random.Random(20261227)
     items = []
     categories = list(CATEGORY_TEMPLATES.keys())
-    # 每个卖家固定归属一个校区，保证同一卖家发布的物品都在同一校区。
-    owner_campus = {name: rng.choice(CAMPUSES) for name in NICKNAMES}
+    # 按配额构造校区序列并打乱，保证整体校区数量满足配额。
+    campus_pool: list[str] = []
+    for campus, quota in CAMPUS_QUOTA.items():
+        campus_pool.extend([campus] * quota)
+    rng.shuffle(campus_pool)
+    # 卖家按配额划入各校区，同卖家物品始终在同一校区，计数严格贴合配额。
+    owner_plan = (
+        ["白云校区"] * 11 + ["河源校区"] * 9 + ["东校区"] * 8
+        + ["西校区"] * 6 + ["北校区"] * 6
+    )
+    rng.shuffle(owner_plan)
+    campus_owners: dict[str, list[str]] = {c: [] for c in CAMPUS_QUOTA}
+    for name, campus in zip(NICKNAMES, owner_plan):
+        campus_owners[campus].append(name)
     now = datetime.now(timezone.utc)
     for i in range(count):
         category = categories[i % len(categories)]
@@ -250,9 +302,15 @@ def build_seed_items(count: int = 60):
         low, high = tpl["price"]
         original = rng.randint(low, high)
         price = round(original * rng.uniform(0.3, 0.75))
-        owner = rng.choice(NICKNAMES)
-        image = _cover_for(category, title, rng)
-        detail = _detail_images(image, rng)
+        campus = campus_pool[i]
+        owner = rng.choice(campus_owners[campus])
+        group = _group_for(category, title)
+        if group:
+            image = IMAGE_BASE + group["cover"]
+            detail = _detail_images(group)
+        else:
+            image = _cover_for(category, title, rng)
+            detail = []
         created_at = now - timedelta(days=rng.randint(0, 30), hours=rng.randint(0, 23))
         items.append({
             "title": title,
@@ -260,7 +318,7 @@ def build_seed_items(count: int = 60):
             "category": category,
             "price": price,
             "original_price": original,
-            "campus": owner_campus[owner],
+            "campus": campus,
             "condition": rng.choice(CONDITIONS),
             "owner": owner,
             "contact": rng.choice(CONTACTS),
@@ -287,7 +345,7 @@ DEMO_ITEMS = [
         "category": "数码电子", "price": 120, "original_price": 260,
         "campus": "东校区", "condition": "九成新", "contact": "微信 demo-2024",
         "image": IMAGE_BASE + "seed/keyboard.jpg",
-        "images": json.dumps([IMAGE_BASE + "seed/mouse.jpg", IMAGE_BASE + "seed/charger.jpg"], ensure_ascii=False),
+        "images": json.dumps([IMAGE_BASE + "seed/detail/keyboard-d1.jpg"], ensure_ascii=False),
         "status": "在售",
     },
     {
@@ -305,7 +363,7 @@ DEMO_ITEMS = [
         "category": "运动户外", "price": 35, "original_price": 70,
         "campus": "东校区", "condition": "八成新", "contact": "微信 demo-2024",
         "image": IMAGE_BASE + "seed/backpack.jpg",
-        "images": json.dumps([IMAGE_BASE + "seed/rope.jpg"], ensure_ascii=False),
+        "images": json.dumps([IMAGE_BASE + "seed/detail/backpack-d1.jpg"], ensure_ascii=False),
         "status": "在售",
     },
     {
@@ -316,6 +374,46 @@ DEMO_ITEMS = [
         "image": IMAGE_BASE + "seed/shelf.jpg",
         "images": json.dumps([], ensure_ascii=False),
         "status": "草稿",
+    },
+]
+
+# 已售出物品：供示范同学收藏展示“已售出”卡片效果，不计入在架统计。
+SOLD_ITEMS = [
+    {
+        "title": "蓝牙耳机 半入耳",
+        "description": "续航不错，通话清晰，配充电仓，已经出给同学了。",
+        "category": "数码电子", "price": 45, "original_price": 120,
+        "campus": "白云校区", "condition": "九成新", "owner": "橘子汽水",
+        "contact": "站内留言", "image": IMAGE_BASE + "seed/headphone.jpg",
+        "images": json.dumps([IMAGE_BASE + "seed/detail/headphone-d1.jpg"], ensure_ascii=False),
+        "status": "已售出",
+    },
+    {
+        "title": "桌面台灯 可调光",
+        "description": "宿舍用刚好，功能正常，无破损，已被室友拍下。",
+        "category": "生活用品", "price": 18, "original_price": 40,
+        "campus": "河源校区", "condition": "八成新", "owner": "月亮邮递员",
+        "contact": "站内留言", "image": IMAGE_BASE + "seed/lamp.jpg",
+        "images": json.dumps([IMAGE_BASE + "seed/detail/lamp-d1.jpg"], ensure_ascii=False),
+        "status": "已售出",
+    },
+    {
+        "title": "篮球 7 号",
+        "description": "加厚防滑，课余打球用，无破损，已经出掉了。",
+        "category": "运动户外", "price": 25, "original_price": 55,
+        "campus": "东校区", "condition": "八成新", "owner": "篮球爱好者",
+        "contact": "站内留言", "image": IMAGE_BASE + "seed/basketball.jpg",
+        "images": json.dumps([], ensure_ascii=False),
+        "status": "已售出",
+    },
+    {
+        "title": "无线鼠标 静音款",
+        "description": "存资料用，读写稳定，数据线一并给，已售出。",
+        "category": "数码电子", "price": 20, "original_price": 50,
+        "campus": "北校区", "condition": "九成新", "owner": "安静的晚风",
+        "contact": "站内留言", "image": IMAGE_BASE + "seed/mouse.jpg",
+        "images": json.dumps([IMAGE_BASE + "seed/detail/mouse-d1.jpg"], ensure_ascii=False),
+        "status": "已售出",
     },
 ]
 
@@ -350,19 +448,36 @@ def seed_demo(db: SessionLocal, items: list[Item]) -> None:
             demo_items.append(item)
         db.flush()
 
-        # 收藏站内若干示例物品，用于展示收藏模块。
-        fav_targets = [it for it in items if it.status == "在售"][:3]
+        # 收藏若干在售物品与几条已售出物品，用于展示收藏模块和已售卡片效果。
+        on_sale = [it for it in items if it.status == "在售"]
+        sold = [it for it in items if it.status == "已售出"]
+        fav_targets = on_sale[:3] + sold[:2]
         for target in fav_targets:
             db.add(Favorite(user_id=demo.id, item_id=target.id))
 
         # 示范用户对外发出的留言，用于展示留言模块。
-        for idx, target in enumerate(fav_targets[:2]):
+        for idx, target in enumerate(on_sale[:2]):
             db.add(Message(
                 item_id=target.id,
                 user_id=demo.id,
                 sender=DEMO_NICKNAME,
                 content=MESSAGE_CONTENTS[idx],
                 created_at=now - timedelta(days=idx + 1),
+            ))
+
+        # 收到的留言：其他同学在示范同学发布的物品下咨询。
+        received = [
+            (demo_items[0], "篮球爱好者", MESSAGE_CONTENTS[2], 2),
+            (demo_items[0], "自习室常客", MESSAGE_CONTENTS[5], 1),
+            (demo_items[1], "橘子汽水", MESSAGE_CONTENTS[0], 1),
+        ]
+        for target, sender, content, days in received:
+            db.add(Message(
+                item_id=target.id,
+                user_id=None,
+                sender=sender,
+                content=content,
+                created_at=now - timedelta(days=days),
             ))
         db.flush()
 
@@ -372,7 +487,7 @@ def seed_data():
     db = SessionLocal()
     if db.query(Item).count() == 0:
         items = []
-        for row in SEED_ITEMS:
+        for row in SEED_ITEMS + SOLD_ITEMS:
             item = Item(**row)
             db.add(item)
             items.append(item)

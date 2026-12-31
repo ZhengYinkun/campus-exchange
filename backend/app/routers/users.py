@@ -81,7 +81,7 @@ def public_favorites(username: str, db: Session = Depends(get_db)):
     rows = (
         db.query(Favorite, Item)
         .join(Item, Item.id == Favorite.item_id)
-        .filter(Favorite.user_id == user.id, Item.status == "在售")
+        .filter(Favorite.user_id == user.id)
         .order_by(Favorite.created_at.desc())
         .all()
     )

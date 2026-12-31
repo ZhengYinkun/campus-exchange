@@ -148,10 +148,14 @@ def list_items(
             q = q.filter(Item.status == "草稿", Item.owner.in_(my_names))
         elif status:
             q = q.filter(Item.status == status)
-        else:
-            # 公开列表仅展示在售；本人发布的物品在“我的发布”里可见已售出/已下架。
+        elif favorite:
+            # 我的收藏保留已收藏的全部状态（含已售出/已下架）。
             if current is not None and owner == current.username:
                 q = q.filter(Item.owner.in_(my_names))
+        else:
+            # 公开列表仅展示在售；本人发布的物品在“我的发布”里可见已售出/已下架，不含草稿。
+            if current is not None and owner == current.username:
+                q = q.filter(Item.owner.in_(my_names), Item.status != "草稿")
             else:
                 q = q.filter(Item.status == "在售")
         if favorite is not None and favorite:
