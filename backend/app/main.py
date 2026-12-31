@@ -21,15 +21,18 @@ from app.models.audit import AuditLog  # noqa: F401 确保审计表被建表
 from app.security import hash_password, new_salt
 from app.routers import items, messages, auth, history, admin, reports, users
 
-# 允许跨域的来源，默认本地开发地址；部署时通过环境变量按逗号分隔补充。
-CORS_ORIGINS = [
+# 允许跨域的来源：本地开发与线上站点作为默认值，环境变量按逗号分隔补充。
+_DEFAULT_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://zhengyinkun.github.io",
+]
+_EXTRA_ORIGINS = [
     o.strip()
-    for o in os.getenv(
-        "CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
-    ).split(",")
+    for o in os.getenv("CORS_ORIGINS", "").split(",")
     if o.strip()
 ]
+CORS_ORIGINS = _DEFAULT_ORIGINS + [o for o in _EXTRA_ORIGINS if o not in _DEFAULT_ORIGINS]
 
 app = FastAPI(title="校园二手物品交换平台", version="1.0.0")
 
