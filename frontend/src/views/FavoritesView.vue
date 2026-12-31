@@ -214,8 +214,8 @@ function goHome() {
         <span>{{ formatDate(item.created_at) }}</span>
       </div>
       <div class="card-actions">
-        <span v-if="item.status !== '在售'" class="off-tag">{{ item.status }}</span>
         <button class="fav-chip fav-chip-on" @click.stop="onToggleFav(item)">★ 已收藏</button>
+        <span v-if="item.status !== '在售'" class="off-tag">{{ item.status }}</span>
       </div>
     </article>
   </div>

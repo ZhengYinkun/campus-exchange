@@ -85,19 +85,19 @@ async function changeStatus(id: number, status: string) {
           <span class="status-tag" :class="`status-${item.status}`">{{ item.status }}</span>
         </div>
         <div class="my-actions">
-          <button class="btn" @click="editItem(item.id)">修改</button>
+          <button class="fav-chip action-chip" @click="editItem(item.id)">修改</button>
           <template v-if="item.status === '在售'">
-            <button class="btn" :disabled="changing === item.id" @click="changeStatus(item.id, '已售出')">
+            <button class="fav-chip action-chip" :disabled="changing === item.id" @click="changeStatus(item.id, '已售出')">
               标记售出
             </button>
-            <button class="btn" :disabled="changing === item.id" @click="changeStatus(item.id, '已下架')">
+            <button class="fav-chip action-chip" :disabled="changing === item.id" @click="changeStatus(item.id, '已下架')">
               下架
             </button>
           </template>
-          <button v-else class="btn" :disabled="changing === item.id" @click="changeStatus(item.id, '在售')">
+          <button v-else class="fav-chip action-chip" :disabled="changing === item.id" @click="changeStatus(item.id, '在售')">
             重新上架
           </button>
-          <button class="btn" :disabled="removing === item.id" @click="removeItem(item.id)">
+          <button class="fav-chip action-chip" :disabled="removing === item.id" @click="removeItem(item.id)">
             {{ removing === item.id ? '删除中…' : '删除' }}
           </button>
         </div>

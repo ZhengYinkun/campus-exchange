@@ -71,8 +71,8 @@ async function removeDraft(id: number) {
           <span class="condition">{{ item.condition }}</span>
         </div>
         <div class="draft-actions">
-          <button class="btn" @click="editDraft(item.id)">继续编辑</button>
-          <button class="btn" :disabled="removing === item.id" @click="removeDraft(item.id)">
+          <button class="fav-chip action-chip" @click="editDraft(item.id)">继续编辑</button>
+          <button class="fav-chip action-chip" :disabled="removing === item.id" @click="removeDraft(item.id)">
             {{ removing === item.id ? '删除中…' : '删除' }}
           </button>
         </div>

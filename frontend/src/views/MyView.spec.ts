@@ -58,7 +58,7 @@ describe('我的发布视图', () => {
     const wrapper = mount(MyView, { global: { plugins: [router] } })
     await router.isReady()
     await vi.waitFor(() => expect(wrapper.text()).toContain('台灯'))
-    const delBtn = wrapper.findAll('.my-actions .btn').find((b) => b.text().includes('删除'))
+    const delBtn = wrapper.findAll('.my-actions .action-chip').find((b) => b.text().includes('删除'))
     await delBtn!.trigger('click')
     await vi.waitFor(() => expect(api.deleteItem).toHaveBeenCalledWith(1))
   })

@@ -297,10 +297,16 @@ body {
 }
 
 .my-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.my-actions .btn { white-space: nowrap; }
 
-.draft-actions { display: flex; gap: 10px; margin-top: 12px; justify-content: space-between; }
-.draft-actions .btn { white-space: nowrap; }
+.draft-actions { display: flex; gap: 10px; margin-top: 12px; }
+
+.action-chip {
+  width: 100%;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
 
 .empty-card {
   display: flex;
@@ -354,7 +360,7 @@ body {
 }
 .owner-link:hover { color: var(--primary); }
 
-.card-actions { margin-top: 8px; display: flex; }
+.card-actions { margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
 
 .fav-chip {
   border: 1px solid var(--border);
