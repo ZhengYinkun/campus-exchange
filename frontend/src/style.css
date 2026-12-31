@@ -370,10 +370,14 @@ body {
   padding: 6px 12px;
   font-size: 12px;
   cursor: pointer;
-  transition: border-color .15s, color .15s, background .15s;
+  transition: border-color .15s, color .15s, background .15s, transform .1s;
 }
 
 .fav-chip:hover { border-color: var(--primary); color: var(--primary); }
+
+.fav-chip:active { transform: scale(.96); }
+
+.fav-chip:disabled { opacity: .5; cursor: not-allowed; }
 
 .fav-chip-on {
   color: var(--primary);
